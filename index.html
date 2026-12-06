@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>单词App · sread</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { --main: #111111; --main-dark: #000000; --bg: #fafafa; --card: #ffffff; --text: #111111; --muted: #737373; --line: #e5e5e5; --soft: #f5f5f5; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif; margin: 0; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; letter-spacing: .01em; }
+  .app { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--bg); padding-bottom: 84px; }
+  header { position: sticky; top: 0; z-index: 20; background: #111; color: #fff; padding: 16px 18px 14px; border-bottom: 1px solid #000; }
+  header .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  header h1 { font-size: 19px; margin: 0; font-weight: 800; letter-spacing: .04em; }
+  header .sub { font-size: 12px; opacity: .65; margin-top: 3px; letter-spacing: .05em; }
+  .streak { background: transparent; border: 1px solid rgba(255,255,255,.55); color: #fff; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; white-space: nowrap; letter-spacing: .03em; }
+  .wrap { padding: 16px 16px 10px; }
+  .view { display: none; }
+  .view.on { display: block; }
+  .card { background: var(--card); border-radius: 12px; padding: 18px; margin-bottom: 12px; border: 1px solid var(--line); box-shadow: none; }
+  .card b { font-size: 15px; letter-spacing: .02em; }
+  .progress { height: 6px; background: #ececec; border-radius: 999px; overflow: hidden; margin: 12px 0 6px; }
+  .progress i { display: block; height: 100%; background: #111; border-radius: 999px; transition: width .3s; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .progress-label b { color: #111; }
+  .word { font-size: 28px; font-weight: 800; line-height: 1.2; letter-spacing: .01em; }
+  .phon { color: #999; font-size: 14px; margin-top: 3px; }
+  .mean { color: #111; font-size: 17px; margin-top: 6px; font-weight: 700; }
+  .ex { color: #525252; font-size: 14px; margin-top: 10px; line-height: 1.8; background: #fafafa; padding: 12px; border-radius: 8px; border: 1px solid #f0f0f0; }
+  .note { color: #525252; font-size: 13px; margin-top: 8px; line-height: 1.7; }
+  .tip { color: #737373; font-size: 13px; margin-top: 4px; }
+  button { display: block; width: 100%; padding: 14px; margin-top: 8px; border: 1px solid #111; border-radius: 999px; background: #111; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; letter-spacing: .02em; }
+  button:active { transform: scale(.98); opacity: .9; }
+  button.ghost { background: #fff; color: #111; border: 1px solid #d4d4d4; }
+  button.small { display: inline-block; width: auto; padding: 6px 12px; margin: 6px 0 0; font-size: 13px; border-radius: 999px; }
+  button.know { background: #111; color: #fff; border-color: #111; }
+  button.dontknow { background: #fff; color: #111; border: 1px solid #111; }
+  button.fuzzy { background: #f5f5f5; color: #525252; border: 1px solid #d4d4d4; }
+  .opt { background: #fff; color: #111; text-align: left; font-weight: 500; border: 1px solid #d4d4d4; }
+  .opt.correct { background: #111; color: #fff; border: 2px solid #111; }
+  .opt.wrong { background: #fff; color: #111; border: 2px solid #111; opacity: .45; }
+  .score { font-size: 22px; font-weight: 800; text-align: center; letter-spacing: .02em; }
+  .small { font-size: 13px; color: #999; text-align: center; margin-top: 10px; line-height: 1.7; }
+  .tag { display: inline-block; background: #fff; color: #111; border: 1px solid #111; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; letter-spacing: .05em; }
+  input.spell, select, textarea { width: 100%; padding: 12px; margin-top: 10px; border: 1px solid #d4d4d4; border-radius: 10px; font-size: 16px; background: #fff; color: #111; }
+  input.spell:focus, select:focus, textarea:focus { outline: none; border-color: #111; }
+  textarea { min-height: 90px; font-size: 14px; line-height: 1.6; }
+  .mode { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .mode button { margin-top: 0; flex: 1; min-width: 100px; }
+  .mode button.on { background: #111; color: #fff; border-color: #111; }
+  .dash { display: flex; gap: 8px; text-align: center; }
+  .dash div { flex: 1; background: #fafafa; border: 1px solid #eee; border-radius: 10px; padding: 12px 4px; }
+  .dash b { display: block; font-size: 20px; }
+  .dash span { font-size: 12px; color: #737373; }
+  .grp { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .grp button { margin-top: 0; flex: 1; min-width: 70px; background: #fff; color: #111; border: 1px solid #d4d4d4; }
+  .grp button.on { background: #111; color: #fff; border-color: #111; }
+  .lvl { font-size: 13px; color: #999; margin-top: 6px; }
+  .filter { display: flex; gap: 8px; margin: 12px 0 4px; flex-wrap: wrap; }
+  .filter button { margin: 0; flex: 1; min-width: 70px; padding: 9px 6px; font-size: 14px; background: #fff; color: #525252; border: 1px solid #d4d4d4; }
+  .filter button.on { background: #111; color: #fff; border-color: #111; }
+  .search { width: 100%; padding: 11px 12px; margin-top: 10px; border: 1px solid #d4d4d4; border-radius: 999px; font-size: 15px; background: #fff; }
+  .wordcard { border-top: 1px solid #eee; padding-top: 16px; margin-top: 16px; }
+  .wordcard:first-of-type { border-top: 0; padding-top: 0; margin-top: 6px; }
+  .quick { display: flex; gap: 8px; margin-top: 10px; }
+  .quick button { margin-top: 0; flex: 1; padding: 11px; font-size: 14px; }
+  .quizbar { height: 6px; background: #ececec; border-radius: 999px; overflow: hidden; margin: 10px 0; }
+  .quizbar i { display: block; height: 100%; background: #111; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-left: 6px; border: 1px solid #111; background: #fff; color: #111; letter-spacing: .03em; }
+  .pill.due { background: #111; color: #fff; }
+  .pill.done { background: #fff; color: #111; }
+  .pill.new { background: #f5f5f5; color: #525252; border-color: #d4d4d4; }
+  nav.tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #fff; border-top: 1px solid #111; display: flex; z-index: 30; padding-bottom: env(safe-area-inset-bottom); }
+  nav.tabs button { flex: 1; margin: 0; border: 0; border-radius: 0; background: #fff; color: #a3a3a3; font-size: 12px; padding: 10px 2px 12px; font-weight: 600; }
+  nav.tabs button.on { color: #111; font-weight: 800; }
+  nav.tabs button span { display: block; font-size: 19px; line-height: 1.2; }
+  .flash { background: #fff; color: #111; border: 1.5px solid #111; border-radius: 16px; padding: 32px 18px; text-align: center; min-height: 230px; cursor: pointer; }
+  .flash .word { font-size: 36px; color: #111; }
+  .flash .phon { color: #737373; font-size: 16px; }
+  .flash .mean { color: #111; font-size: 20px; }
+  .flash .ex { background: #fafafa; color: #525252; border: 1px solid #eee; }
+  .flash .hint { font-size: 13px; color: #999; margin-top: 16px; letter-spacing: .05em; }
+  .fcbtns { display: flex; gap: 8px; }
+  .fcbtns button { flex: 1; }
+  .forecast div { display: flex; justify-content: space-between; padding: 10px 2px; border-bottom: 1px solid #eee; font-size: 15px; }
+  .forecast b { color: #111; }
+  .hl { background: #111; color: #fff; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-weight: 700; }
+  .art { line-height: 2; font-size: 16px; }
+  .art-zh { line-height: 1.9; font-size: 14px; color: #525252; background: #fafafa; padding: 14px; border-radius: 10px; margin-top: 12px; border: 1px solid #eee; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
+  .cal div { aspect-ratio: 1; border: 1px solid #d4d4d4; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #737373; background: #fff; }
+  .cal div.on { background: #111; color: #fff; border-color: #111; font-weight: 700; }
+  .cal div.today { border: 2px solid #111; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .badge { border: 1px solid #111; border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 700; background: #111; color: #fff; }
+  .badge.locked { background: #fff; color: #a3a3a3; border-color: #d4d4d4; font-weight: 500; }
+  .root-row { border-top: 1px solid #eee; padding: 10px 0; }
+  .root-row:first-of-type { border-top: 0; }
+  .timer { font-size: 22px; font-weight: 800; text-align: center; letter-spacing: .05em; }
+  .seg { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .seg button { flex: 1; min-width: 80px; margin-top: 0; }
+  .seg button.on { background: #111; color: #fff; }
+  .seg button:not(.on) { background: #fff; color: #111; border: 1px solid #d4d4d4; }
+  input[type="time"] { width: 100%; padding: 11px; margin-top: 8px; border: 1px solid #d4d4d4; border-radius: 10px; font-size: 16px; background: #fff; }
+  label.chk { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 10px; }
+  .selbox { border-top: 1px solid #eee; margin-top: 14px; padding-top: 12px; }
+  .selbox .row { display: flex; gap: 8px; }
+  .selbox .row button { flex: 1; margin-top: 0; }
+
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="row"><div><h1>单词App · sread</h1><div class="sub">人教版选择性必修二 · 背单词 / 复习 / 读文章</div></div><span class="streak" id="streakBadge">🔥 连续 0 天</span></div>
+</header>
+<div class="wrap">
+
+  <section class="view on" id="view-learn">
+    <div class="card" id="progressCard"></div>
+    <div class="card" id="bookCard"></div>
+    <div class="card" id="flashcardCard"></div>
+    <div class="card" id="study"></div>
+    <div class="card" id="quiz"></div>
+  </section>
+
+  <section class="view" id="view-review">
+    <div class="card" id="curveCard"></div>
+    <div class="card" id="forecastCard"></div>
+    <div class="card" id="dueCard"></div>
+    <div class="card" id="wrongBox" style="display:none"></div>
+  </section>
+
+  <section class="view" id="view-article">
+    <div class="card" id="articleCard"></div>
+  </section>
+
+  <section class="view" id="view-me">
+    <div class="card" id="dash"></div>
+    <div class="card" id="levelCard"></div>
+    <div class="card" id="errCard"></div>
+    <div class="card" id="rootsCard"></div>
+    <div class="card" id="calendarCard"></div>
+    <div class="card" id="syncCard"></div>
+    <div class="card" id="badgesCard"></div>
+    <div class="card" id="challengeCard"></div>
+    <div class="card" id="voiceCard"></div>
+    <div class="card" id="importCard"></div>
+    <div class="card">
+      <b>📱 加到手机桌面，像 App 一样打开</b>
+      <p class="small" style="text-align:left">这是一个网页 App，不用下载、不用上应用商店，也不是原生 iOS / Android 应用。<br>· iPhone：Safari 打开 → 分享 → 添加到主屏幕<br>· 安卓：Chrome 打开 → 菜单 → 添加到主屏幕 / 安装应用<br>加好后点图标就能全屏打开，进度存在这台设备的浏览器里，换设备会丢，记得用上面“导出进度”备份。</p>
+      <p class="small" style="text-align:left">内置词来自人教版高中英语选择性必修第二册（2019）词汇表，音标按课本，例句按课文来写；每单元只收前 20 个核心词，完整版可自己导入。注意：有个别网站把 First Aid 标成 Unit 4，本书按课本标题 Unit 4 Journey Across a Vast Land、Unit 5 First Aid 来排。</p>
+    </div>
+  </section>
+
+</div>
+</div>
+<nav class="tabs">
+  <button class="on" data-tab="learn" onclick="switchTab('learn')"><span>词</span>背单词</button>
+  <button data-tab="review" onclick="switchTab('review')"><span>↻</span>复习</button>
+  <button data-tab="article" onclick="switchTab('article')"><span>文</span>文章</button>
+  <button data-tab="me" onclick="switchTab('me')"><span>我</span>我的</button>
+</nav>
+<script>
+const BUILTIN = {
+  "xuan2-u1": { name: "选择性必修二 Unit 1 · Science and Scientists（前22词）", words: [
+    { w: "cholera", p: "/ˈkɒlərə/", m: "霍乱", sent: "Cholera used to be a feared disease.", ex: "Cholera used to be a feared disease. 霍乱曾经是一种令人害怕的疾病。", note: "搭配：cholera outbreak 霍乱暴发", tip: "拆：chol-er-a，读 /ˈkɒlərə/" },
+    { w: "severe", p: "/sɪˈvɪə(r)/", m: "极为恶劣的；十分严重的", sent: "The cholera outbreak was very severe.", ex: "The cholera outbreak was very severe. 这次霍乱暴发非常严重。", note: "搭配：severe disease / severe problem", tip: "se-vere，重音在第二个音节" },
+    { w: "diarrhoea", p: "/ˌdaɪəˈrɪə/", m: "腹泻", sent: "Cholera can cause diarrhoea.", ex: "Cholera can cause diarrhoea. 霍乱会引起腹泻。", note: "美式拼写 diarrhea，意思一样", tip: "拆：diarr-hoea，很长，先记 diarr- 再记 -hoea" },
+    { w: "dehydration", p: "/ˌdiːhaɪˈdreɪʃn/", m: "脱水", sent: "Diarrhoea can cause dehydration.", ex: "Diarrhoea can cause dehydration. 腹泻会导致脱水。", note: "词根：de-（去掉）+ hydr（水）+ -ation", tip: "拆：de-hydra-tion" },
+    { w: "frustrated", p: "/frʌˈstreɪtɪd/", m: "懊恼的；沮丧的", sent: "John Snow felt frustrated, but he did not give up.", ex: "John Snow felt frustrated, but he did not give up. 约翰·斯诺感到很沮丧，但他没有放弃。", note: "frustrate 动词：使沮丧；frustration 名词：沮丧", tip: "frus-trat-ed" },
+    { w: "contradictory", p: "/ˌkɒntrəˈdɪktəri/", m: "相互矛盾的；对立的", sent: "The two ideas were contradictory.", ex: "The two ideas were contradictory. 这两种观点是相互矛盾的。", note: "词根：contra-（相反）+ dict（说）", tip: "拆：contra-dict-ory" },
+    { w: "infection", p: "/ɪnˈfekʃn/", m: "感染；传染", sent: "The infection spread quickly.", ex: "The infection spread quickly. 感染传播得很快。", note: "词形：infect 动词 → infection 名词", tip: "in-fect-ion" },
+    { w: "infect", p: "/ɪnˈfekt/", m: "使感染；传染", sent: "Dirty water can infect people.", ex: "Dirty water can infect people. 脏水会使人感染。", note: "词形：infect → infection（n.）→ infectious（adj. 会传染的）", tip: "in-fect，和 infection 一起记" },
+    { w: "germ", p: "/dʒɜːm/", m: "微生物；细菌；病菌", sent: "Germs are too small to see.", ex: "Germs are too small to see. 细菌小得看不见。", note: "常和 virus 一起出现：germs and viruses", tip: "只有一个音节，germ" },
+    { w: "subscribe", p: "/səbˈskraɪb/", m: "赞同；订阅", sent: "He did not subscribe to that view.", ex: "He did not subscribe to that view. 他不赞同那种观点。", note: "搭配：subscribe to 赞同（某种观点）；订阅", tip: "sub-scribe，scribe 是“写”" },
+    { w: "proof", p: "/pruːf/", m: "证据；证明", sent: "John Snow found solid proof.", ex: "John Snow found solid proof. 约翰·斯诺找到了确凿的证据。", note: "搭配：solid proof 确凿的证据；find proof 找到证据", tip: "prove 动词 → proof 名词" },
+    { w: "multiple", p: "/ˈmʌltɪpl/", m: "多种多样的；数量多的", sent: "There were multiple cases in the area.", ex: "There were multiple cases in the area. 那个地区有多个病例。", note: "搭配：multiple cases 多个病例", tip: "multi- 是“多”，-ple 是“倍”" },
+    { w: "pump", p: "/pʌmp/", m: "泵；抽水机", sent: "John Snow suspected the water pump.", ex: "John Snow suspected the water pump. 约翰·斯诺怀疑那个水泵有问题。", note: "课文关键：Broad Street pump 宽街水泵", tip: "pump，一个音节" },
+    { w: "household", p: "/ˈhaʊshəʊld/", m: "一家人；家庭", sent: "Many households used water from the same pump.", ex: "Many households used water from the same pump. 许多家庭都用同一口水泵的水。", note: "house + hold，家里的人", tip: "拆：house-hold" },
+    { w: "suspect", p: "/səˈspekt/", m: "怀疑；犯罪嫌疑人", sent: "He suspected the water pump.", ex: "He suspected the water pump. 他怀疑那个水泵有问题。", note: "动词 suspect，名词 suspect 嫌疑人", tip: "sus-pect，pect 是“看”" },
+    { w: "blame", p: "/bleɪm/", m: "责备；归咎于", sent: "Do not blame the doctor.", ex: "Do not blame the doctor. 不要责怪这位医生。", note: "搭配：blame sb. for sth. 因为某事责怪某人", tip: "blame for，固定搭配" },
+    { w: "handle", p: "/ˈhændl/", m: "处理；操作", sent: "He knew how to handle the problem.", ex: "He knew how to handle the problem. 他知道怎么处理这个问题。", note: "搭配：handle a problem 处理问题", tip: "hand-le，和 hand（手）一起记" },
+    { w: "substantial", p: "/səbˈstænʃl/", m: "大量的；实质的", sent: "He made a substantial contribution.", ex: "He made a substantial contribution. 他做出了实质性的贡献。", note: "搭配：substantial contribution 实质性贡献", tip: "sub-stant-ial，比较长，分三段读" },
+    { w: "decrease", p: "/dɪˈkriːs/", m: "减少", sent: "The number of cases decreased.", ex: "The number of cases decreased. 病例数减少了。", note: "反义词：increase 增加", tip: "de-crease，和 increase 对着记" },
+    { w: "transform", p: "/trænsˈfɔːm/", m: "改变；转化", sent: "His work transformed medicine.", ex: "His work transformed medicine. 他的工作改变了医学。", note: "搭配：transform … into … 把……变成……", tip: "拆：trans-form，form 是“形状”" },
+    { w: "virus", p: "/ˈvaɪrəs/", m: "病毒", sent: "A virus is smaller than a germ.", ex: "A virus is smaller than a germ. 病毒比细菌还小。", note: "常和 germ 一起出现", tip: "vi-rus，两个音节" },
+    { w: "vaccine", p: "/ˈvæksiːn/", m: "疫苗", sent: "A vaccine can protect people.", ex: "A vaccine can protect people. 疫苗可以保护人们。", note: "搭配：get a vaccine 接种疫苗", tip: "vac-cine，别和 vacation 混" }
+  ]},
+  "xuan2-u2": { name: "选择性必修二 Unit 2 · Bridging Cultures（前20词）", words: [
+    { w: "complex", p: "/ˈkɒmpleks/", m: "复杂的；难懂的", sent: "Studying abroad is a complex experience.", ex: "Studying abroad is a complex experience. 出国留学是一段复杂的经历。", note: "名词 complex：综合设施；复合体", tip: "com-plex" },
+    { w: "recall", p: "/rɪˈkɔːl/", m: "记起；回想起", sent: "I can recall my first day in London.", ex: "I can recall my first day in London. 我能记起在伦敦的第一天。", note: "re-（再）+ call（叫），再叫回来就是记起", tip: "re-call" },
+    { w: "qualification", p: "/ˌkwɒlɪfɪˈkeɪʃn/", m: "（通过考试取得的）资格；学历", sent: "This qualification can help you find a job.", ex: "This qualification can help you find a job. 这个学历能帮你找到工作。", note: "词形：qualify 动词 → qualification 名词", tip: "拆：quali-fi-ca-tion" },
+    { w: "qualify", p: "/ˈkwɒlɪfaɪ/", m: "（使）具备资格；合格", sent: "This course can qualify you for the job.", ex: "This course can qualify you for the job. 这门课能让你具备这份工作的资格。", note: "搭配：qualify for 具备……的资格", tip: "quali-fy" },
+    { w: "ambition", p: "/æmˈbɪʃn/", m: "追求的目标；夙愿；野心", sent: "Her ambition is to study abroad.", ex: "Her ambition is to study abroad. 她的目标是出国留学。", note: "词形：ambition 名词 → ambitious 形容词", tip: "am-bi-tion" },
+    { w: "ambitious", p: "/æmˈbɪʃəs/", m: "有野心的；有雄心的", sent: "She is an ambitious student.", ex: "She is an ambitious student. 她是个有雄心的学生。", note: "ambition + -ous", tip: "am-bi-tious" },
+    { w: "adaptation", p: "/ˌædæpˈteɪʃn/", m: "适应；改编本", sent: "Adaptation to a new life takes time.", ex: "Adaptation to a new life takes time. 适应新生活需要时间。", note: "词形：adapt 动词 → adaptation 名词", tip: "ad-apt-a-tion" },
+    { w: "comfort", p: "/ˈkʌmfət/", m: "安慰；舒适", sent: "Her words gave me comfort.", ex: "Her words gave me comfort. 她的话给了我安慰。", note: "搭配：out of one's comfort zone 走出舒适圈", tip: "com-fort" },
+    { w: "tutor", p: "/ˈtjuːtə(r)/", m: "导师；家庭教师", sent: "My tutor helped me with my English.", ex: "My tutor helped me with my English. 我的导师帮我学英语。", note: "大学里的 tutor 是导师，不是家教", tip: "tu-tor" },
+    { w: "cite", p: "/saɪt/", m: "引用", sent: "Please cite the book in your essay.", ex: "Please cite the book in your essay. 请在论文里引用这本书。", note: "cite 和 site（网站）同音，别写错", tip: "cite，一个音节" },
+    { w: "participation", p: "/pɑːˌtɪsɪˈpeɪʃn/", m: "参与；分享", sent: "Your participation is important.", ex: "Your participation is important. 你的参与很重要。", note: "词形：participate 动词 → participation 名词", tip: "partici-pa-tion" },
+    { w: "participate", p: "/pɑːˈtɪsɪpeɪt/", m: "参与；参加", sent: "Please participate in the class.", ex: "Please participate in the class. 请参与课堂。", note: "搭配：participate in 参加", tip: "partici-pate" },
+    { w: "presentation", p: "/ˌpreznˈteɪʃn/", m: "展示；介绍", sent: "She gave a presentation about China.", ex: "She gave a presentation about China. 她做了一个关于中国的展示。", note: "搭配：give a presentation 做展示", tip: "present-a-tion" },
+    { w: "engage", p: "/ɪnˈɡeɪdʒ/", m: "从事；参加；吸引", sent: "He engaged in many activities.", ex: "He engaged in many activities. 他参加了很多活动。", note: "搭配：engage in 从事；参与", tip: "en-gage" },
+    { w: "firm", p: "/fɜːm/", m: "公司；坚定的", sent: "He works for a big firm.", ex: "He works for a big firm. 他在一家大公司工作。", note: "名词：公司；形容词：坚定的", tip: "firm，一个音节" },
+    { w: "insight", p: "/ˈɪnsaɪt/", m: "洞察力；眼光", sent: "The book gave me new insight.", ex: "The book gave me new insight. 这本书给了我新的见解。", note: "in-（里）+ sight（看见），往里看就是洞察", tip: "in-sight" },
+    { w: "grasp", p: "/ɡrɑːsp/", m: "理解；领会；抓紧", sent: "I cannot grasp the idea.", ex: "I cannot grasp the idea. 我理解不了这个想法。", note: "本义抓紧，引申为理解、领会", tip: "grasp，一个音节" },
+    { w: "expense", p: "/ɪkˈspens/", m: "费用；花费", sent: "The expense is very high.", ex: "The expense is very high. 花费非常高。", note: "at the expense of 以……为代价", tip: "ex-pense" },
+    { w: "deny", p: "/dɪˈnaɪ/", m: "否认；拒绝", sent: "He denied the story.", ex: "He denied the story. 他否认了这件事。", note: "deny + 名词 / that 从句", tip: "de-ny" },
+    { w: "optimistic", p: "/ˌɒptɪˈmɪstɪk/", m: "乐观的", sent: "She is optimistic about the future.", ex: "She is optimistic about the future. 她对未来很乐观。", note: "反义词：pessimistic 悲观的", tip: "opti-mis-tic" }
+  ]},
+  "xuan2-top": { name: "优生进阶 · 选修二高频进阶词 (20词)", words: [
+    { w: "intervention", p: "/ˌɪntəˈvenʃn/", m: "干预；介入", sent: "Quick intervention can save many lives.", ex: "Quick intervention can save many lives. 及时干预可以挽救很多生命。", note: "动词 intervene → intervention", tip: "inter-vent-ion" },
+    { w: "link", p: "/lɪŋk/", m: "联系；连接", sent: "Scientists found a link between the water and the disease.", ex: "Scientists found a link between the water and the disease. 科学家发现了水和疾病之间的联系。", note: "搭配：link between A and B", tip: "link，一个音节" },
+    { w: "raw", p: "/rɔː/", m: "生的；未加工的", sent: "Do not drink raw water.", ex: "Do not drink raw water. 不要喝生水。", note: "raw water 生水；raw food 生食", tip: "raw，和 law 押韵" },
+    { w: "pure", p: "/pjʊə(r)/", m: "纯净的；纯粹的", sent: "The water was not pure, so people got sick.", ex: "The water was not pure, so people got sick. 水不纯净，所以人们生病了。", note: "pure water 纯净水", tip: "pu-re" },
+    { w: "statistic", p: "/stəˈtɪstɪk/", m: "统计数字；统计资料", sent: "The statistic shows that the number of cases fell.", ex: "The statistic shows that the number of cases fell. 这个统计数字显示病例数下降了。", note: "复数 statistics 常指统计学", tip: "sta-tis-tic" },
+    { w: "epidemiology", p: "/ˌepɪˌdiːmiˈɒlədʒi/", m: "流行病学", sent: "Epidemiology helps us understand how diseases spread.", ex: "Epidemiology helps us understand how diseases spread. 流行病学帮助我们了解疾病如何传播。", note: "epi-（在……上）+ demio（人群）+ -logy（学）", tip: "很长，分段记：epi-demi-ology" },
+    { w: "microscope", p: "/ˈmaɪkrəskəʊp/", m: "显微镜", sent: "Under the microscope, the germs were easy to see.", ex: "Under the microscope, the germs were easy to see. 在显微镜下，细菌很容易看到。", note: "micro-（微小）+ -scope（看）", tip: "mi-cro-scope" },
+    { w: "protein", p: "/ˈprəʊtiːn/", m: "蛋白质", sent: "Protein is important for our body.", ex: "Protein is important for our body. 蛋白质对我们的身体很重要。", note: "搭配：rich in protein 富含蛋白质", tip: "pro-tein" },
+    { w: "cell", p: "/sel/", m: "细胞", sent: "Every living thing is made of cells.", ex: "Every living thing is made of cells. 每个生物都是由细胞构成的。", note: "cell 还有“小房间；电池”的意思", tip: "cell，一个音节" },
+    { w: "finding", p: "/ˈfaɪndɪŋ/", m: "发现；调查结果", sent: "His finding changed how people thought about cholera.", ex: "His finding changed how people thought about cholera. 他的发现改变了人们对霍乱的看法。", note: "find 动词 → finding 名词", tip: "find-ing" },
+    { w: "initial", p: "/ɪˈnɪʃl/", m: "最初的；开始的", sent: "At the initial stage, few people believed him.", ex: "At the initial stage, few people believed him. 在最初阶段，很少有人相信他。", note: "搭配：initial stage 最初阶段", tip: "in-it-ial" },
+    { w: "framework", p: "/ˈfreɪmwɜːk/", m: "框架；结构", sent: "The new theory gave science a new framework.", ex: "The new theory gave science a new framework. 新理论给科学提供了一个新框架。", note: "frame（框架）+ work", tip: "frame-work" },
+    { w: "solid", p: "/ˈsɒlɪd/", m: "坚固的；可靠的；固体的", sent: "John Snow found solid proof.", ex: "John Snow found solid proof. 约翰·斯诺找到了确凿的证据。", note: "solid proof 确凿的证据", tip: "sol-id" },
+    { w: "pour", p: "/pɔː(r)/", m: "倒；倾注", sent: "Please pour the water into the cup.", ex: "Please pour the water into the cup. 请把水倒进杯子里。", note: "pour … into …", tip: "pour，和 poor 同音" },
+    { w: "concrete", p: "/ˈkɒŋkriːt/", m: "具体的；混凝土", sent: "Give me a concrete example, please.", ex: "Give me a concrete example, please. 请给我一个具体的例子。", note: "concrete example 具体的例子", tip: "con-crete" },
+    { w: "plasma", p: "/ˈplæzmə/", m: "血浆；等离子体", sent: "Plasma is the liquid part of blood.", ex: "Plasma is the liquid part of blood. 血浆是血液的液体部分。", note: "blood plasma 血浆", tip: "plas-ma" },
+    { w: "outstanding", p: "/aʊtˈstændɪŋ/", m: "杰出的；突出的", sent: "She is an outstanding student in our class.", ex: "She is an outstanding student in our class. 她是我们班一名杰出的学生。", note: "out-（超出）+ standing", tip: "out-stand-ing" },
+    { w: "gifted", p: "/ˈɡɪftɪd/", m: "有天赋的", sent: "He is a gifted young scientist.", ex: "He is a gifted young scientist. 他是一位有天赋的年轻科学家。", note: "gift（天赋）+ -ed", tip: "gift-ed" },
+    { w: "brilliant", p: "/ˈbrɪliənt/", m: "杰出的；灿烂的", sent: "It was a brilliant idea.", ex: "It was a brilliant idea. 这是个绝妙的主意。", note: "brilliant idea 绝妙的主意", tip: "brill-iant" },
+    { w: "perspective", p: "/pəˈspektɪv/", m: "观点；视角", sent: "Science gives us a new perspective on the world.", ex: "Science gives us a new perspective on the world. 科学给了我们看世界的新视角。", note: "搭配：from a new perspective 从新的角度", tip: "per-spect-ive，spect 是“看”" }
+  ]},
+  "xuan2-u3": { name: "选择性必修二 Unit 3 · Food and Culture（前20词）", words: [
+    { w: "cuisine", p: "/kwɪˈziːn/", m: "菜肴；烹饪", sent: "Chinese cuisine is famous all over the world.", ex: "Chinese cuisine is famous all over the world. 中国菜在全世界都很有名。", note: "搭配：Chinese cuisine 中国菜", tip: "cui-sine", img: "想象一桌中餐，菜香飘满屋" },
+    { w: "prior", p: "/ˈpraɪə(r)/", m: "先前的；优先的", sent: "Please read the prior lesson first.", ex: "Please read the prior lesson first. 请先读前面那一课。", note: "搭配：prior to 在……之前", tip: "pri-or，pri- 是“在前”", root: "pri- 在前" },
+    { w: "consist", p: "/kənˈsɪst/", m: "由……组成", sent: "A good meal consists of rice and vegetables.", ex: "A good meal consists of rice and vegetables. 一顿好饭由米饭和蔬菜组成。", note: "搭配：consist of 由……组成", tip: "con-sist", root: "con- 共同 + sist 站" },
+    { w: "pepper", p: "/ˈpepə(r)/", m: "甜椒；胡椒粉", sent: "Add some pepper to the soup.", ex: "Add some pepper to the soup. 往汤里加一点胡椒粉。", note: "pepper 还有“胡椒”的意思", tip: "pep-per", img: "想象往汤里撒胡椒粉，呛得打喷嚏" },
+    { w: "recipe", p: "/ˈresəpi/", m: "食谱；烹饪法", sent: "Follow this recipe to make dumplings.", ex: "Follow this recipe to make dumplings. 照着这个食谱包饺子。", note: "搭配：follow a recipe 照食谱做", tip: "rec-i-pe", img: "想象照着菜谱包饺子" },
+    { w: "bold", p: "/bəʊld/", m: "大胆的；自信的", sent: "He made a bold choice to try the new dish.", ex: "He made a bold choice to try the new dish. 他大胆地决定尝尝这道新菜。", note: "bold choice 大胆的选择", tip: "bold，一个音节" },
+    { w: "chef", p: "/ʃef/", m: "厨师；主厨", sent: "The chef is cooking in the kitchen.", ex: "The chef is cooking in the kitchen. 厨师正在厨房里做饭。", note: "chef 是法语借词", tip: "chef，读 /ʃef/", img: "想象戴高帽的厨师在颠勺" },
+    { w: "peppercorn", p: "/ˈpepəkɔːn/", m: "胡椒粒", sent: "Add a few peppercorns to the soup.", ex: "Add a few peppercorns to the soup. 往汤里加几粒胡椒。", note: "pepper + corn（粒）", tip: "pepper-corn", img: "想象一粒粒黑胡椒" },
+    { w: "vinegar", p: "/ˈvɪnɪɡə(r)/", m: "醋", sent: "Add a little vinegar to the salad.", ex: "Add a little vinegar to the salad. 往沙拉里加一点醋。", note: "vinegar 是酸的调料", tip: "vin-e-gar", img: "想象酸酸的醋倒进沙拉" },
+    { w: "stuff", p: "/stʌf/", m: "填满；东西", sent: "Stuff the dumplings with meat and vegetables.", ex: "Stuff the dumplings with meat and vegetables. 把肉和菜塞进饺子里。", note: "stuff … with … 把……塞进……", tip: "stuff，一个音节", img: "想象把馅塞进饺子皮" },
+    { w: "slice", p: "/slaɪs/", m: "切片；把……切成薄片", sent: "Slice the onion into thin pieces.", ex: "Slice the onion into thin pieces. 把洋葱切成薄片。", note: "a slice of bread 一片面包", tip: "slice，一个音节", img: "想象把洋葱切成薄片" },
+    { w: "onion", p: "/ˈʌnjən/", m: "洋葱", sent: "Cut the onion and your eyes may water.", ex: "Cut the onion and your eyes may water. 切洋葱时眼睛可能会流泪。", note: "onion 会让人流泪", tip: "on-ion", img: "想象切洋葱，眼睛流泪" },
+    { w: "lamb", p: "/læm/", m: "羊羔肉；羔羊", sent: "We had lamb for dinner yesterday.", ex: "We had lamb for dinner yesterday. 我们昨天晚饭吃了羊肉。", note: "lamb kebab 烤羊肉串", tip: "lamb，b 不发音", img: "想象桌上有一盘烤羊肉" },
+    { w: "elegant", p: "/ˈelɪɡənt/", m: "优雅的；精美的", sent: "The restaurant looks elegant and quiet.", ex: "The restaurant looks elegant and quiet. 这家餐厅看起来优雅又安静。", note: "elegant restaurant 优雅的餐厅", tip: "el-e-gant" },
+    { w: "dim sum", p: "/ˌdɪmˈsʌm/", m: "点心（中国食品）", sent: "Let us have dim sum for breakfast.", ex: "Let us have dim sum for breakfast. 我们早餐吃点心吧。", note: "dim sum 是广东点心", tip: "dim sum，两个词", img: "想象一笼笼热气腾腾的点心" },
+    { w: "exceptional", p: "/ɪkˈsepʃənl/", m: "特别的；罕见的", sent: "The food here is exceptional.", ex: "The food here is exceptional. 这里的食物特别好吃。", note: "exceptional food 特别好吃的食物", tip: "ex-cept-ion-al", root: "except- 除外" },
+    { w: "minimum", p: "/ˈmɪnɪməm/", m: "最小值；最低的", sent: "You need a minimum of two hours to cook it.", ex: "You need a minimum of two hours to cook it. 做这道菜最少需要两小时。", note: "反义词 maximum 最大的", tip: "min-i-mum", root: "min- 小" },
+    { w: "consume", p: "/kənˈsjuːm/", m: "吃；喝；消耗", sent: "We consume a lot of rice every day.", ex: "We consume a lot of rice every day. 我们每天吃很多米饭。", note: "consume 正式用语，口语多用 eat / drink", tip: "con-sume", root: "con- 共同 + sum 拿" },
+    { w: "temper", p: "/ˈtempə(r)/", m: "脾气；火气", sent: "He lost his temper when the food was cold.", ex: "He lost his temper when the food was cold. 饭菜凉了他就发脾气了。", note: "lose one’s temper 发脾气", tip: "tem-per" },
+    { w: "vegetarian", p: "/ˌvedʒəˈteəriən/", m: "素食者", sent: "My mother is a vegetarian.", ex: "My mother is a vegetarian. 我妈妈是素食者。", note: "vegetable 蔬菜 → vegetarian 素食者", tip: "vege-tar-i-an", img: "想象一盘全是蔬菜的餐盘" }
+  ]},
+  "xuan2-u4": { name: "选择性必修二 Unit 4 · Journey Across a Vast Land（前20词）", words: [
+    { w: "airline", p: "/ˈeəlaɪn/", m: "航空公司", sent: "We flew to Canada by airline.", ex: "We flew to Canada by airline. 我们坐飞机去了加拿大。", note: "air + line", tip: "air-line", img: "想象飞机划过天空" },
+    { w: "bay", p: "/beɪ/", m: "（海或湖的）湾", sent: "We took a boat ride out into the bay.", ex: "We took a boat ride out into the bay. 我们坐船驶进了海湾。", note: "bay 和 beach（海滩）不同", tip: "bay，一个音节", img: "想象海湾里停着小船" },
+    { w: "craft", p: "/krɑːft/", m: "手艺；工艺；技艺", sent: "The shops sell crafts and antiques.", ex: "The shops sell crafts and antiques. 商店里卖手工艺品和古董。", note: "craft 还有“船；飞机”的意思", tip: "craft，一个音节", img: "想象手工艺品摆满小店" },
+    { w: "antique", p: "/ænˈtiːk/", m: "古物；古董", sent: "This antique is very valuable.", ex: "This antique is very valuable. 这件古董很有价值。", note: "antique shop 古董店", tip: "an-tique", img: "想象一件旧古董花瓶" },
+    { w: "pleasant", p: "/ˈpleznt/", m: "令人愉快的；友好的", sent: "The weather was clear and pleasant.", ex: "The weather was clear and pleasant. 天气晴朗，令人愉快。", note: "pleasant → pleased 高兴的", tip: "pleas-ant" },
+    { w: "arise", p: "/əˈraɪz/", m: "出现；由……引起", sent: "A new problem arose on the trip.", ex: "A new problem arose on the trip. 旅行中出现了一个新问题。", note: "arise - arose - arisen", tip: "a-rise" },
+    { w: "massive", p: "/ˈmæsɪv/", m: "巨大的；非常严重的", sent: "We saw massive mountains in Canada.", ex: "We saw massive mountains in Canada. 我们在加拿大看到了巨大的群山。", note: "massive mountains 巨大的群山", tip: "mass-ive", img: "想象巨大的雪山" },
+    { w: "literally", p: "/ˈlɪtərəli/", m: "字面上；真正地", sent: "I literally ran all the way to the station.", ex: "I literally ran all the way to the station. 我真的一路跑到了车站。", note: "literal 字面的 → literally", tip: "lit-er-al-ly" },
+    { w: "spectacular", p: "/spekˈtækjələ(r)/", m: "壮观的；惊人的", sent: "The view from the peak was spectacular.", ex: "The view from the peak was spectacular. 山顶的景色壮观极了。", note: "spectacular view 壮观的景色", tip: "spec-tac-u-lar", img: "想象山顶壮观的景色", root: "spect- 看" },
+    { w: "peak", p: "/piːk/", m: "顶峰；山峰", sent: "We climbed to the peak of the mountain.", ex: "We climbed to the peak of the mountain. 我们爬到了山顶。", note: "peak 还有“高峰期”的意思", tip: "peak，一个音节", img: "想象站在山顶" },
+    { w: "goat", p: "/ɡəʊt/", m: "山羊", sent: "A goat stood on the rock.", ex: "A goat stood on the rock. 一只山羊站在石头上。", note: "goat 和 sheep（绵羊）不同", tip: "goat，一个音节", img: "想象山羊站在石头上" },
+    { w: "drill", p: "/drɪl/", m: "钻孔；训练", sent: "Workers drilled a hole in the rock.", ex: "Workers drilled a hole in the rock. 工人在石头上钻了一个孔。", note: "drill 还有“演习”的意思", tip: "drill，一个音节" },
+    { w: "mall", p: "/mɔːl/", m: "购物商场", sent: "We went shopping in the mall.", ex: "We went shopping in the mall. 我们去商场购物了。", note: "shopping mall 购物商场", tip: "mall，一个音节", img: "想象大商场里人来人往" },
+    { w: "prairie", p: "/ˈpreəri/", m: "北美大草原", sent: "The train crossed the wide prairie.", ex: "The train crossed the wide prairie. 火车穿过了辽阔的大草原。", note: "prairie 是北美特有的词", tip: "prair-ie", img: "想象一望无际的大草原" },
+    { w: "frost", p: "/frɒst/", m: "霜；严寒", sent: "There was frost on the grass in the morning.", ex: "There was frost on the grass in the morning. 早晨草上有霜。", note: "frost 冬天常见", tip: "frost，一个音节", img: "想象清晨草上的白霜" },
+    { w: "duration", p: "/djuˈreɪʃn/", m: "持续时间；期间", sent: "The trip lasted for the duration of a week.", ex: "The trip lasted for the duration of a week. 这次旅行持续了一周。", note: "during 在……期间，词根一样", tip: "dur-a-tion", root: "dur- 持续" },
+    { w: "harbour", p: "/ˈhɑːbə(r)/", m: "（海）港；港口", sent: "Ships wait in the harbour.", ex: "Ships wait in the harbour. 船只在港口等候。", note: "美式拼写 harbor", tip: "har-bour", img: "想象港口停满了船" },
+    { w: "quarry", p: "/ˈkwɒri/", m: "采石场", sent: "They worked in a quarry near the town.", ex: "They worked in a quarry near the town. 他们在镇子附近的采石场工作。", note: "quarry 是采石的地方", tip: "quar-ry" },
+    { w: "steel", p: "/stiːl/", m: "钢；钢铁", sent: "Tall buildings of glass and steel stood everywhere.", ex: "Tall buildings of glass and steel stood everywhere. 玻璃和钢铁的高楼到处都是。", note: "steel 和 steal（偷）同音", tip: "steel，一个音节", img: "想象玻璃和钢铁的高楼" },
+    { w: "anticipate", p: "/ænˈtɪsɪpeɪt/", m: "预料；期望", sent: "We anticipated a long and happy trip.", ex: "We anticipated a long and happy trip. 我们期待一次漫长而愉快的旅行。", note: "anticipate 正式用语，口语多用 expect", tip: "an-tici-pate", root: "anti- 在前 + cip 拿" }
+  ]},
+  "xuan2-u5": { name: "选择性必修二 Unit 5 · First Aid（前20词）", words: [
+    { w: "technique", p: "/tekˈniːk/", m: "技能；技术；技艺", sent: "Learn the correct technique for first aid.", ex: "Learn the correct technique for first aid. 学习正确的急救技术。", note: "technique 和 technology（科技）不同", tip: "tech-nique" },
+    { w: "leaflet", p: "/ˈliːflət/", m: "传单；小册子", sent: "Read the leaflet before you start.", ex: "Read the leaflet before you start. 开始之前先读一下传单。", note: "leaf（叶子）+ -let（小）", tip: "leaf-let", img: "想象一张急救小传单" },
+    { w: "organ", p: "/ˈɔːɡən/", m: "（人或动植物的）器官", sent: "The skin is the largest organ of the body.", ex: "The skin is the largest organ of the body. 皮肤是人体最大的器官。", note: "organ 还有“风琴”的意思", tip: "or-gan", img: "想象人体器官图" },
+    { w: "toxin", p: "/ˈtɒksɪn/", m: "毒素", sent: "The skin keeps out toxins from the body.", ex: "The skin keeps out toxins from the body. 皮肤把毒素挡在体外。", note: "toxin 来自 toxic（有毒的）", tip: "tox-in" },
+    { w: "ray", p: "/reɪ/", m: "光线；射线", sent: "The sun's rays can burn your skin.", ex: "The sun's rays can burn your skin. 阳光会晒伤皮肤。", note: "the sun's rays 阳光", tip: "ray，一个音节", img: "想象阳光照在皮肤上" },
+    { w: "radiation", p: "/ˌreɪdiˈeɪʃn/", m: "辐射；放射线", sent: "Too much radiation is bad for your health.", ex: "Too much radiation is bad for your health. 过多辐射对健康有害。", note: "radiate 动词：辐射", tip: "radi-a-tion", root: "radi- 光" },
+    { w: "acid", p: "/ˈæsɪd/", m: "酸；酸性的", sent: "Acids can burn your skin.", ex: "Acids can burn your skin. 酸会烧伤皮肤。", note: "acid rain 酸雨", tip: "ac-id", img: "想象酸液滴在手上" },
+    { w: "millimetre", p: "/ˈmɪlimiːtə(r)/", m: "毫米", sent: "The cut was only a few millimetres long.", ex: "The cut was only a few millimetres long. 伤口只有几毫米长。", note: "milli- 千分之一 + metre 米", tip: "milli-metre", root: "milli- 千分之一" },
+    { w: "minor", p: "/ˈmaɪnə(r)/", m: "较小的；次要的；轻微的", sent: "It was only a minor burn.", ex: "It was only a minor burn. 那只是轻微烧伤。", note: "反义词 major 主要的", tip: "mi-nor", root: "min- 小" },
+    { w: "layer", p: "/ˈleɪə(r)/", m: "层；表层", sent: "The skin has three layers.", ex: "The skin has three layers. 皮肤有三层。", note: "three layers 三层", tip: "lay-er", img: "想象皮肤分了三层" },
+    { w: "electric", p: "/ɪˈlektrɪk/", m: "电的；用电的", sent: "Be careful with electric wires.", ex: "Be careful with electric wires. 小心电线。", note: "electric shock 触电", tip: "e-lect-ric", root: "electr- 电" },
+    { w: "victim", p: "/ˈvɪktɪm/", m: "受害者；患者", sent: "Help the victim as soon as you can.", ex: "Help the victim as soon as you can. 尽快帮助伤者。", note: "victim 是被伤害的人", tip: "vic-tim" },
+    { w: "swollen", p: "/ˈswəʊlən/", m: "肿起的；肿胀的", sent: "His ankle was swollen after the fall.", ex: "His ankle was swollen after the fall. 摔倒后他的脚踝肿了。", note: "swell - swelled - swollen", tip: "swoll-en", img: "想象肿起来的脚踝" },
+    { w: "blister", p: "/ˈblɪstə(r)/", m: "水疱", sent: "A blister appeared on her hand.", ex: "A blister appeared on her hand. 她手上起了个水疱。", note: "blister 是烫伤常见症状", tip: "blis-ter", img: "想象手上起了个水疱" },
+    { w: "underneath", p: "/ˌʌndəˈniːθ/", m: "在……底下", sent: "Put a cold cloth underneath the bandage.", ex: "Put a cold cloth underneath the bandage. 在绷带下面放一块冷布。", note: "under + neath（下面）", tip: "under-neath" },
+    { w: "nerve", p: "/nɜːv/", m: "神经", sent: "The burn hurt because nerves were damaged.", ex: "The burn hurt because nerves were damaged. 烧伤很疼，因为神经受损了。", note: "nervous 紧张的，词根一样", tip: "nerve，一个音节" },
+    { w: "fabric", p: "/ˈfæbrɪk/", m: "织物；布料", sent: "Use a clean fabric to cover the wound.", ex: "Use a clean fabric to cover the wound. 用一块干净的布盖住伤口。", note: "fabric 还有“结构”的意思", tip: "fab-ric", img: "想象一块干净的布盖住伤口" },
+    { w: "loose", p: "/luːs/", m: "松的；宽松的", sent: "Wear loose clothes after a burn.", ex: "Wear loose clothes after a burn. 烧伤后穿宽松的衣服。", note: "反义词 tight 紧的", tip: "loose，一个音节" },
+    { w: "urgent", p: "/ˈɜːdʒənt/", m: "紧急的；急迫的", sent: "This is urgent — call an ambulance!", ex: "This is urgent — call an ambulance! 情况紧急，快叫救护车！", note: "urgent 和 emergency（紧急情况）同根", tip: "ur-gent" },
+    { w: "ease", p: "/iːz/", m: "减轻；缓解", sent: "Cold water can ease the pain.", ex: "Cold water can ease the pain. 冷水可以减轻疼痛。", note: "ease the pain 减轻疼痛", tip: "ease，一个音节" }
+  ]}
+
+};
+
+const INTERVALS = [1, 2, 4, 7, 15];
+let customBooks = JSON.parse(localStorage.getItem("sread-books") || "[]");
+let currentBook = localStorage.getItem("sread-book") || "xuan2-u1";
+let prog = {}, wrong = [], days = JSON.parse(localStorage.getItem("sread-days") || "[]");
+let todayStats = JSON.parse(localStorage.getItem("sread-today") || '{"date":"","right":0,"total":0}');
+let quizList = [], qi = 0, score = 0, answered = false, mode = "choice", group = 0;
+let filter = "all", search = "";
+let tab = "learn";
+let fcList = [], fcIdx = 0, fcRevealed = false;
+let artIdx = 0, artWords = [], artPlain = "";
+let voiceLang = localStorage.getItem("sread-voice-lang") || "en-GB";
+let voiceSlow = false;
+let useOnlineAudio = localStorage.getItem("sread-online-audio") === "1";
+let errs = {};
+let totalCorrect = parseInt(localStorage.getItem("sread-total") || "0", 10) || 0;
+let challengeTimer = null, challengeLeft = 60, challengeActive = false;
+const ROOTS = [
+  { r: "contra-", m: "相反", ex: ["contradictory", "contrary"] },
+  { r: "trans-", m: "改变、穿过", ex: ["transform", "translate"] },
+  { r: "sub-", m: "在下面、次要", ex: ["subscribe", "substantial"] },
+  { r: "multi-", m: "多", ex: ["multiple"] },
+  { r: "re-", m: "再、回", ex: ["recall", "review"] },
+  { r: "in- / im-", m: "在里面、否定", ex: ["insight", "infection"] },
+  { r: "de-", m: "去掉、向下", ex: ["decrease", "dehydration", "deny"] },
+  { r: "-tion / -sion", m: "名词后缀：行为、状态", ex: ["infection", "participation", "radiation", "adaptation"] },
+  { r: "-ous", m: "形容词后缀：充满……的", ex: ["ambitious", "poisonous"] },
+  { r: "spect- / -scope", m: "看", ex: ["spectacular", "perspective", "microscope"] },
+  { r: "dur-", m: "持续", ex: ["duration", "during"] },
+  { r: "min- / milli-", m: "小、千分之一", ex: ["minimum", "minor", "millimetre"] },
+  { r: "radi- / electr-", m: "光、电", ex: ["radiation", "ray", "electric"] }
+];
+const IMG_FALLBACK = { pump: "想象水泵把水抽上来", virus: "想象病毒像小刺球一样", vaccine: "想象打疫苗，针头轻轻一扎", germ: "想象细菌小得看不见，只能用显微镜看", cholera: "想象霍乱时期的伦敦，水泵是关键", infection: "想象感染像墨水一样扩散开", water: "想象水龙头里流出的水" };
+function errKey() { return "sread-err-" + currentBook; }
+function loadErrs() { try { errs = JSON.parse(localStorage.getItem(errKey()) || "{}"); } catch (e) { errs = {}; } if (!errs.types) errs = { types: {}, words: {} }; }
+function saveErrs() { localStorage.setItem(errKey(), JSON.stringify(errs)); }
+function recordErr(w, type) { loadErrs(); errs.types[type] = (errs.types[type] || 0) + 1; errs.words[w] = (errs.words[w] || 0) + 1; saveErrs(); }
+function levelName(n) { return n < 10 ? "新手" : n < 30 ? "进阶" : n < 60 ? "高手" : "大师"; }
+function totalMasteredAll() { let n = 0; Object.keys(allBooks()).forEach(k => { try { const pr = JSON.parse(localStorage.getItem("sread-prog-" + k) || "{}"); Object.values(pr).forEach(v => { if (v && v.level >= 3) n++; }); } catch (e) {} }); return n; }
+function getBadges() { try { return JSON.parse(localStorage.getItem("sread-badges") || "[]"); } catch (e) { return []; } }
+function checkBadges() {
+  const got = getBadges(); let changed = false;
+  const mastered = totalMasteredAll();
+  const add = (id) => { if (!got.includes(id)) { got.push(id); changed = true; } };
+  if (streakDays() >= 3) add("连续打卡3天");
+  if (streakDays() >= 7) add("连续打卡7天");
+  if (mastered >= 20) add("掌握20词");
+  if (mastered >= 50) add("掌握50词");
+  if (totalCorrect >= 100) add("累计答对100题");
+  if (changed) localStorage.setItem("sread-badges", JSON.stringify(got));
+}
+function stopChallenge() { challengeActive = false; if (challengeTimer) { clearInterval(challengeTimer); challengeTimer = null; } }
+
+
+function allBooks() { const b = {}; Object.keys(BUILTIN).forEach(k => b[k] = BUILTIN[k]); customBooks.forEach(c => b[c.id] = c); return b; }
+function WORDS() { return (allBooks()[currentBook] || BUILTIN["xuan2-u1"]).words; }
+function bookName() { return (allBooks()[currentBook] || BUILTIN["xuan2-u1"]).name; }
+function progKey() { return "sread-prog-" + currentBook; }
+function wrongKey() { return "sread-wrong-" + currentBook; }
+function loadBookState() { prog = JSON.parse(localStorage.getItem(progKey()) || "{}"); wrong = JSON.parse(localStorage.getItem(wrongKey()) || "[]"); loadErrs(); }
+function saveProg() { localStorage.setItem(progKey(), JSON.stringify(prog)); }
+function saveWrong() { localStorage.setItem(wrongKey(), JSON.stringify(wrong)); }
+function todayStr(d) { d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function levelOf(w) { return (prog[w] && prog[w].level) || 0; }
+function nextOf(w) { return (prog[w] && prog[w].next) || 0; }
+function isDue(w) { return levelOf(w) < 3 || nextOf(w) <= Date.now(); }
+function isMastered(w) { return levelOf(w) >= 3; }
+function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#39;").replace(/"/g, "&quot;"); }
+function shuffle(a) { return a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]); }
+
+function recordAnswer(w, ok, errType) {
+  if (!ok && errType) recordErr(w, errType);
+  if (ok) { totalCorrect++; localStorage.setItem("sread-total", String(totalCorrect)); }
+
+  const p = prog[w] || { level: 0, correct: 0, wrong: 0, next: 0 };
+  if (ok) { p.level = Math.min(5, p.level + 1); p.correct++; const d = INTERVALS[Math.min(p.level - 1, INTERVALS.length - 1)] || 15; p.next = Date.now() + d * 86400000; }
+  else { p.level = 0; p.wrong++; p.next = Date.now(); }
+  prog[w] = p; saveProg();
+  if (todayStats.date !== todayStr()) todayStats = { date: todayStr(), right: 0, total: 0 };
+  todayStats.total++; if (ok) todayStats.right++;
+  localStorage.setItem("sread-today", JSON.stringify(todayStats));
+  if (ok) { wrong = wrong.filter(x => x !== w); } else if (!wrong.includes(w)) { wrong.push(w); }
+  saveWrong(); checkBadges();
+}
+function recordFuzzy(w) {
+  const p = prog[w] || { level: 0, correct: 0, wrong: 0, next: 0 };
+  p.next = Date.now() + 86400000; prog[w] = p; saveProg();
+  if (todayStats.date !== todayStr()) todayStats = { date: todayStr(), right: 0, total: 0 };
+  todayStats.total++; localStorage.setItem("sread-today", JSON.stringify(todayStats));
+}
+function streakDays() { const set = new Set(days); let n = 0, d = new Date(); if (!set.has(todayStr(d))) d.setDate(d.getDate() - 1); while (set.has(todayStr(d))) { n++; d.setDate(d.getDate() - 1); } return n; }
+function switchTab(t) {
+  tab = t;
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("on"));
+  const el = document.getElementById("view-" + t); if (el) el.classList.add("on");
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  if (t === "review") { renderReview(); }
+  if (t === "article" && !artWords.length) { generateArticle(); }
+  window.scrollTo(0, 0);
+}
+function speakTTS(text, rate) {
+  try {
+    if (!("speechSynthesis" in window)) { alert("这个浏览器不支持朗读，换个浏览器试试"); return; }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = voiceLang; u.rate = rate || (voiceSlow ? 0.6 : 0.85); window.speechSynthesis.speak(u);
+  } catch (e) { alert("朗读失败，试试打字测验"); }
+}
+function speak(text) {
+  const single = /^[A-Za-z][A-Za-z\- ]{0,20}$/.test(String(text || "").trim());
+  if (useOnlineAudio && single) {
+    const type = voiceLang === "en-US" ? 2 : 1;
+    const a = new Audio("https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(String(text).trim()) + "&type=" + type);
+    let fellBack = false; const fb = () => { if (!fellBack) { fellBack = true; speakTTS(text); } };
+    a.onerror = fb; a.play().catch(fb);
+    return;
+  }
+  speakTTS(text);
+}
+function speakSlow(text) { speakTTS(text, 0.6); }
+function setVoice(lang) { voiceLang = lang; localStorage.setItem("sread-voice-lang", lang); renderVoice(); }
+function toggleOnlineAudio() { useOnlineAudio = !useOnlineAudio; localStorage.setItem("sread-online-audio", useOnlineAudio ? "1" : "0"); renderVoice(); }
+function toggleSlow() { voiceSlow = !voiceSlow; renderVoice(); }
+
+function renderProgress() {
+  const ws = WORDS(); const mastered = ws.filter(x => isMastered(x.w)).length; const due = ws.filter(x => isDue(x.w)).length;
+  const pct = ws.length ? Math.round(mastered / ws.length * 100) : 0;
+  const todayDone = todayStats.date === todayStr() ? todayStats.total : 0; const goal = 10;
+  const el = document.getElementById("progressCard");
+  if (el) el.innerHTML = `<b>📈 本书进度 · ${esc(bookName())}</b><div class="progress"><i style="width:${pct}%"></i></div><div class="progress-label"><span>已掌握 <b>${mastered}/${ws.length}</b>（${pct}%）</span><span>待复习 <b>${due}</b> 个</span></div><div class="progress" style="margin-top:12px"><i style="width:${Math.min(100, Math.round(todayDone / goal * 100))}%"></i></div><div class="progress-label"><span>今天已练 <b>${todayDone}/${goal}</b> 题</span><span>目标每天 ${goal} 题</span></div>`;
+  const badge = document.getElementById("streakBadge"); if (badge) badge.textContent = "连续 " + streakDays() + " 天";
+  if (el && todayStats.date !== todayStr()) el.innerHTML += `<p class="small" style="text-align:left;color:#111;font-weight:700">⏰ 今天还没复习，先清掉待复习的词再学新词。</p>`;
+}
+function renderBook() {
+  const books = allBooks();
+  const el = document.getElementById("bookCard"); if (!el) return;
+  el.innerHTML = `<b>📚 选课本 / 选单元</b><select id="bookSel" onchange="switchBook(this.value)">` + Object.keys(books).map(k => `<option value="${k}" ${k === currentBook ? "selected" : ""}>${esc(books[k].name)}（${books[k].words.length} 词）</option>`).join("") + `</select><p class="small" style="text-align:left">每单元只收前 20 个核心词（Unit 1 补了 pump、household，共 22 词）。全册 Unit 1 共 76 词、Unit 2 共 74 词、Unit 3 共 65 词、Unit 4 共 53 词、Unit 5 共 71 词，完整版可用“我的”里自己导入。优生进阶本是补充的高频进阶词，不是课本单元。</p>`;
+}
+function switchBook(id) { currentBook = id; localStorage.setItem("sread-book", id); group = 0; fcList = []; loadBookState(); loadSelected(); renderAll(); }
+function renderDash() {
+  const ws = WORDS(); const mastered = ws.filter(x => isMastered(x.w)).length; const due = ws.filter(x => isDue(x.w)).length;
+  const today = todayStats.date === todayStr() ? todayStats.right + "/" + todayStats.total : "0/0";
+  const el = document.getElementById("dash"); if (!el) return;
+  el.innerHTML = `<b>📊 今天的进度 · ${esc(bookName())}</b><div class="dash" style="margin-top:10px"><div><b>${mastered}/${ws.length}</b><span>已掌握（答对3次）</span></div><div><b>${due}</b><span>今天要复习</span></div><div><b>${streakDays()}天</b><span>连续打卡</span></div><div><b>${today}</b><span>今天答对/答题</span></div></div><p class="small" style="text-align:left">复习规则：答对一次升1级，下次复习在 1 / 2 / 4 / 7 / 15 天后；答错回到0级，今天就要再练。模糊 = 水平不变，明天再推给你。</p><button class="ghost" onclick="exportProgress()">导出进度（备份）</button>`;
+}
+function setFilter(f) { filter = f; renderStudy(); }
+function setSearch(v) { search = (v || "").trim().toLowerCase(); const pos = v ? v.length : 0; const y = window.scrollY || 0; renderStudy(); const inp = document.querySelector(".search"); if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } try { inp.setSelectionRange(pos, pos); } catch (e) {} } window.scrollTo(0, y); }
+function markWord(w, ok) { const y = window.scrollY || 0; recordAnswer(w, ok, ok ? "" : "认词"); renderAll(); requestAnimationFrame(() => window.scrollTo(0, y)); }
+function filteredWords(list) { let out = list; if (filter === "due") out = out.filter(x => isDue(x.w)); else if (filter === "unmastered") out = out.filter(x => !isMastered(x.w)); else if (filter === "mastered") out = out.filter(x => isMastered(x.w)); if (search) out = out.filter(x => x.w.toLowerCase().includes(search) || (x.m || "").includes(search)); return out; }
+function groupWords() { const ws = WORDS(); if (group === 0) return ws; return ws.slice((group - 1) * 5, group * 5); }
+let selected = new Set();
+function selKey() { return "sread-selected-" + currentBook; }
+function loadSelected() { try { selected = new Set(JSON.parse(localStorage.getItem(selKey()) || "[]")); } catch(e) { selected = new Set(); } }
+function saveSelected() { localStorage.setItem(selKey(), JSON.stringify([...selected])); }
+function updateSelUI() { const c = document.getElementById("selCount"); if (c) c.textContent = selected.size; document.querySelectorAll("#study input[type=checkbox]").forEach(cb => { const w = cb.getAttribute("data-w"); if (w) cb.checked = selected.has(w); }); }
+function toggleSelect(w, on) { if (on) selected.add(w); else selected.delete(w); saveSelected(); updateSelUI(); }
+function selectAllGroup() { groupWords().forEach(x => selected.add(x.w)); saveSelected(); updateSelUI(); }
+function clearSelected() { selected.clear(); saveSelected(); updateSelUI(); }
+function selectedWords() { return WORDS().filter(x => selected.has(x.w)); }
+function startSelectedQuiz() { if (!selected.size) { alert("先在单词表里勾选要学的词，再点这个"); return; } stopChallenge(); quizList = shuffle(selectedWords()).slice(0, 10); qi = 0; score = 0; renderQ(); const q = document.getElementById("quiz"); if (q) q.scrollIntoView({ behavior: "smooth" }); }
+function startSelectedFlash() { if (!selected.size) { alert("先在单词表里勾选要学的词，再点这个"); return; } fcList = shuffle(selectedWords()); fcIdx = 0; fcRevealed = false; renderFlashcard(); const el = document.getElementById("flashcardCard"); if (el) el.scrollIntoView({ behavior: "smooth" }); }
+function setGroup(g) { group = g; renderStudy(); }
+function setMode(m) { mode = m; renderStudy(); }
+
+function buildFlashcards() {
+  const ws = WORDS();
+  const due = ws.filter(x => isDue(x.w));
+  const fresh = ws.filter(x => levelOf(x.w) === 0 && !nextOf(x.w));
+  let deck = shuffle(due).concat(shuffle(fresh));
+  deck = deck.filter((x, i, a) => a.indexOf(x) === i);
+  if (deck.length < 10) deck = deck.concat(shuffle(ws.filter(x => !deck.includes(x))));
+  fcList = deck.slice(0, 10); fcIdx = 0; fcRevealed = false;
+}
+function renderFlashcard() {
+  const el = document.getElementById("flashcardCard"); if (!el) return;
+  if (!fcList.length) buildFlashcards();
+  if (!fcList.length) { el.innerHTML = "<b>🃏 单词卡片</b><p>这本书没有词，先选别的书。</p>"; return; }
+  if (fcIdx >= fcList.length) {
+    el.innerHTML = `<b>🃏 单词卡片</b><p style="text-align:center;margin-top:12px">今天这 10 张卡片刷完了，厉害！<br>明天记得回来复习，忘之前再推给你。</p><button onclick="buildFlashcards();renderFlashcard()">再刷 10 张</button>`;
+    return;
+  }
+  const x = fcList[fcIdx]; const lv = levelOf(x.w);
+  const body = fcRevealed
+    ? `<div class="mean">${esc(x.m)}</div><div class="ex">${esc(x.ex || x.sent || "")}</div><div class="note" style="color:#737373">${esc(x.note || "")}</div>${(x.img || IMG_FALLBACK[x.w]) ? `<div class="note" style="color:#737373">联想：${esc(x.img || IMG_FALLBACK[x.w])}</div>` : ""}${x.root ? `<div class="note" style="color:#737373">词根：${esc(x.root)}</div>` : ""}<div class="tip" style="color:#737373">${esc(x.tip || "")}</div>`
+    : `<div class="hint">点卡片，翻出意思和例句</div>`;
+  el.innerHTML = `<b>🃏 单词卡片 · 第 ${fcIdx + 1} / ${fcList.length} 张</b><p class="small" style="text-align:left;margin-top:6px">每天目标 10 个新词，先翻卡片记，再点认识 / 模糊 / 不认识。</p><div class="flash" onclick="fcRevealed=!fcRevealed;renderFlashcard()"><div class="word">${esc(x.w)}</div><div class="phon">${esc(x.p || "")}</div><div style="margin-top:8px"><button class="small" style="background:#111;color:#fff" onclick="event.stopPropagation();speak('${esc(x.w)}')">🔊 跟读</button></div>${body}<div class="lvl" style="color:#737373">掌握：${"★".repeat(lv)}${"☆".repeat(5 - lv)}</div></div><div class="fcbtns"><button class="know" onclick="flashAnswer(true)">✓ 认识</button><button class="fuzzy" onclick="flashAnswer('fuzzy')">~ 模糊</button><button class="dontknow" onclick="flashAnswer(false)">✕ 不认识</button></div>`;
+}
+function flashAnswer(r) {
+  const x = fcList[fcIdx]; if (!x) return;
+  if (r === "fuzzy") recordFuzzy(x.w); else recordAnswer(x.w, r === true, r === true ? "" : "认词");
+  fcIdx++; fcRevealed = false; renderFlashcard(); renderProgress(); renderDash();
+}
+function renderStudy() {
+  const el = document.getElementById("study"); if (!el) return;
+  const ws = WORDS(); const baseList = groupWords(); const list = filteredWords(baseList);
+  const groups = Math.ceil(ws.length / 5);
+  let grpBtns = `<button class="${group === 0 ? "on" : ""}" onclick="setGroup(0)">全部${ws.length}个</button>`;
+  for (let g = 1; g <= groups; g++) grpBtns += `<button class="${group === g ? "on" : ""}" onclick="setGroup(${g})">第${g}组</button>`;
+  const filterBtns = `<button class="${filter === "all" ? "on" : ""}" onclick="setFilter('all')">全部</button><button class="${filter === "due" ? "on" : ""}" onclick="setFilter('due')">待复习</button><button class="${filter === "unmastered" ? "on" : ""}" onclick="setFilter('unmastered')">未掌握</button><button class="${filter === "mastered" ? "on" : ""}" onclick="setFilter('mastered')">已掌握</button>`;
+  el.innerHTML = "<b>① 单词表（点 🔊 跟读）</b>" + `<div class="grp">${grpBtns}</div>` + `<input class="search" placeholder="🔍 搜单词或中文意思，比如 cholera / 霍乱" value="${esc(search)}" oninput="setSearch(this.value)">` + `<div class="filter">${filterBtns}</div>` + `<p class="small" style="text-align:left">每组 5 个，一天学一组正好。★ 是掌握等级，0–5 级，3 级算掌握。</p><div class="selbox"><b>选词学习</b><p class="small" style="text-align:left;margin-top:6px">在下面每个词前面打勾，就能只学你挑的词。已选 <b id="selCount">${selected.size}</b> 个。</p><div class="row"><button class="ghost" onclick="selectAllGroup()">全选本组</button><button class="ghost" onclick="clearSelected()">清空选择</button></div><button onclick="startSelectedFlash()">用选中的词刷卡片</button><button class="ghost" onclick="startSelectedQuiz()">用选中的词测验</button></div>` +
+    (list.length ? list.map(x => { const lv = levelOf(x.w); const next = nextOf(x.w) ? new Date(nextOf(x.w)).toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" }) : "新词"; const pill = isMastered(x.w) ? `<span class="pill done">已掌握</span>` : (nextOf(x.w) && nextOf(x.w) <= Date.now() ? `<span class="pill due">待复习</span>` : `<span class="pill new">新词</span>`); const imgTxt = x.img || IMG_FALLBACK[x.w] || ""; const rootTxt = x.root || "";
+      return `<div class="wordcard"><label style="display:flex;align-items:center;gap:6px;font-size:14px;margin-bottom:6px"><input type="checkbox" data-w="${esc(x.w)}" ${selected.has(x.w) ? "checked" : ""} onchange="toggleSelect('${esc(x.w)}', this.checked)" style="width:18px;height:18px;accent-color:#111"> 选这个词</label><div class="word">${esc(x.w)}${pill} <button class="small ghost" onclick="speak('${esc(x.w)}')">🔊 跟读</button></div><div class="phon">${esc(x.p || "")}</div><div class="mean">${esc(x.m)}</div><div class="ex">${esc(x.ex || x.sent || "")} <button class="small ghost" onclick="speak('${esc((x.sent || "").replace(/'/g, ""))}')">🔊读句子</button></div><div class="note">${esc(x.note || "")}</div>${imgTxt ? `<div class="note">联想：${esc(imgTxt)}</div>` : ""}${rootTxt ? `<div class="note">词根：${esc(rootTxt)}</div>` : ""}<div class="tip">${esc(x.tip || "")}</div><div class="lvl">掌握：${"★".repeat(lv)}${"☆".repeat(5 - lv)} · 下次复习：${isMastered(x.w) ? "已掌握，" + next : next}</div><div class="quick"><button class="know" onclick="markWord('${esc(x.w)}', true)">✓ 认识，升 1 级</button><button class="dontknow" onclick="markWord('${esc(x.w)}', false)">✕ 不认识，再练</button></div></div>`; }).join("") : `<p style="text-align:center;color:#888;margin-top:16px">没有符合条件的词，换个筛选或搜索词试试。</p>`) +
+    `<div class="mode"><button class="${mode === "choice" ? "on" : ""}" onclick="setMode('choice')">选意思</button><button class="${mode === "spell" ? "on" : ""}" onclick="setMode('spell')">拼写</button><button class="${mode === "listen" ? "on" : ""}" onclick="setMode('listen')">听音选义</button><button class="${mode === "cloze" ? "on" : ""}" onclick="setMode('cloze')">句中填空</button><button class="${mode === "dictation" ? "on" : ""}" onclick="setMode('dictation')">听写</button></div><p class="small" style="text-align:left">听写：只听发音，拼出单词，不给你看词和意思。发音是本机朗读，英音/美音、慢速可以在“我的”里换。</p><button onclick="startQuiz('due')">先测今天要复习的</button><button class="ghost" onclick="startQuiz('group')">测这一组（${baseList.length} 个）</button>` + (wrong.length ? `<button class="ghost" onclick="startQuiz('wrong')">只测错词本（${wrong.length} 个）</button>` : "");
+}
+function startQuiz(kind) { stopChallenge();
+  const ws = WORDS(); let list;
+  if (kind === "due") list = ws.filter(x => isDue(x.w));
+  else if (kind === "wrong") list = ws.filter(x => wrong.includes(x.w));
+  else if (kind === "group") list = groupWords();
+  else list = ws;
+  if (!list.length) { alert("这一组都掌握了，换一组或者明天再来复习"); return; }
+  quizList = shuffle(list).slice(0, 10); qi = 0; score = 0; renderQ();
+  const q = document.getElementById("quiz"); if (q) q.scrollIntoView({ behavior: "smooth" });
+}
+function nextBtn() { return qi + 1 < quizList.length ? `<button onclick="qi++;renderQ()">下一题</button>` : `<button onclick="showResult()">看结果</button>`; }
+function renderQ() {
+  answered = false; const q = quizList[qi]; const ws = WORDS();
+  const qbar = `<div class="quizbar"><i style="width:${Math.round(qi / quizList.length * 100)}%"></i></div><p class="small" style="text-align:left;margin-top:0">第 ${qi + 1} / ${quizList.length} 题 · 已答对 ${score} 题</p>` + (challengeActive ? `<div class="timer">⏱ ${challengeLeft} 秒</div>` : "");
+  const el = document.getElementById("quiz"); if (!el || !q) return;
+  if (mode === "dictation") {
+    el.innerHTML = `<b>② 听写 ${qi + 1} / ${quizList.length}</b>` + qbar + `<div class="small" style="text-align:left">只听发音，拼出单词。不给你看词、音标和意思。</div><button onclick="speak('${esc(q.w)}')">🔊 听一遍</button><button class="ghost" onclick="speakSlow('${esc(q.w)}')">慢速再听一遍</button><input class="spell" id="spellInput" placeholder="听到什么就拼什么" autocomplete="off" autocapitalize="off"><button onclick="checkSpell()">提交</button>`;
+    const inp = document.getElementById("spellInput"); inp.addEventListener("keydown", e => { if (e.key === "Enter") checkSpell(); }); inp.focus();
+    setTimeout(() => speak(q.w), 300); return;
+  }
+  if (mode === "spell") {
+    el.innerHTML = `<b>② 拼写测验 ${qi + 1} / ${quizList.length}</b>` + qbar + `<div class="mean" style="margin-top:10px">${esc(q.m)}</div><div class="phon">${esc(q.p || "")}</div><div class="small" style="text-align:left">根据中文意思，拼出这个单词：</div><input class="spell" id="spellInput" placeholder="输入英文单词" autocomplete="off" autocapitalize="off"><button onclick="checkSpell()">提交</button>`;
+    const inp = document.getElementById("spellInput"); inp.addEventListener("keydown", e => { if (e.key === "Enter") checkSpell(); }); inp.focus(); return;
+  }
+  if (mode === "listen") {
+    const opts = shuffle([q.m, ...shuffle(ws.filter(x => x !== q).map(x => x.m)).slice(0, 3)]);
+    el.innerHTML = `<b>② 听音选义 ${qi + 1} / ${quizList.length}</b>` + qbar + `<div class="small" style="text-align:left">听发音，选出它的中文意思（单词不给你看）：</div><button onclick="speak('${esc(q.w)}')">🔊 再听一遍</button>` + opts.map(o => `<button class="opt" onclick="answer(this,'${esc(o)}','${esc(q.m)}')">${esc(o)}</button>`).join("");
+    setTimeout(() => speak(q.w), 300); return;
+  }
+  if (mode === "cloze") {
+    const opts = shuffle([q.w, ...shuffle(ws.filter(x => x !== q).map(x => x.w)).slice(0, 3)]);
+    const sent = (q.sent || q.w).replace(new RegExp(q.w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "______");
+    el.innerHTML = `<b>② 句中填空 ${qi + 1} / ${quizList.length}</b>` + qbar + `<div style="margin-top:10px;line-height:1.8">${esc(sent)}</div><div class="small" style="text-align:left">选一个词填进空里，意思要通顺：</div>` + opts.map(o => `<button class="opt" onclick="answerWord(this,'${esc(o)}','${esc(q.w)}')">${esc(o)}</button>`).join("");
+    return;
+  }
+  const opts = shuffle([q.m, ...shuffle(ws.filter(x => x !== q).map(x => x.m)).slice(0, 3)]);
+  el.innerHTML = `<b>② 小测验 ${qi + 1} / ${quizList.length}</b>` + qbar + `<div class="word" style="margin-top:10px">${esc(q.w)} <button class="small ghost" onclick="speak('${esc(q.w)}')">🔊</button></div><div class="phon">${esc(q.p || "")}</div><div class="small" style="text-align:left">选出它的中文意思：</div>` + opts.map(o => `<button class="opt" onclick="answer(this,'${esc(o)}','${esc(q.m)}')">${esc(o)}</button>`).join("");
+}
+function checkSpell() {
+  if (answered) return; answered = true; const q = quizList[qi]; const inp = document.getElementById("spellInput");
+  const picked = (inp.value || "").trim().toLowerCase(); const ok = picked === q.w.toLowerCase();
+  recordAnswer(q.w, ok, mode === "dictation" ? "听写" : "拼写"); if (ok) score++; inp.disabled = true;
+  document.getElementById("quiz").innerHTML += `<p style="margin-top:12px">${ok ? "✅ 拼对了" : "❌ 正确答案是：" + esc(q.w) + "（" + esc(q.m) + "），已加入错词本"}<br><span style="color:#888;font-size:13px">现在 ${levelOf(q.w)} 级${levelOf(q.w) >= 3 ? "，已掌握" : ""}</span></p>` + nextBtn();
+  renderDash(); renderProgress();
+}
+function answer(btn, picked, right) {
+  if (answered) return; answered = true; const q = quizList[qi];
+  document.querySelectorAll("#quiz .opt").forEach(b => { if (b.textContent === right) b.classList.add("correct"); if (b === btn && picked !== right) b.classList.add("wrong"); b.style.pointerEvents = "none"; });
+  const ok = picked === right; recordAnswer(q.w, ok, mode === "listen" ? "听音" : "词义"); if (ok) score++;
+  document.getElementById("quiz").innerHTML += `<p style="margin-top:12px">${ok ? "✅ 答对了" : "❌ 正确答案是：" + esc(right) + "，已加入错词本"}<br><span style="color:#888;font-size:13px">现在 ${levelOf(q.w)} 级${levelOf(q.w) >= 3 ? "，已掌握" : ""}</span></p>` + nextBtn();
+  renderDash(); renderProgress();
+}
+function answerWord(btn, picked, right) {
+  if (answered) return; answered = true; const q = quizList[qi];
+  document.querySelectorAll("#quiz .opt").forEach(b => { if (b.textContent === right) b.classList.add("correct"); if (b === btn && picked !== right) b.classList.add("wrong"); b.style.pointerEvents = "none"; });
+  const ok = picked === right; recordAnswer(q.w, ok, "填空"); if (ok) score++;
+  document.getElementById("quiz").innerHTML += `<p style="margin-top:12px">${ok ? "✅ 填对了" : "❌ 正确答案是：" + esc(right) + "。原句：" + esc(q.sent || "") + " " + esc(q.m)}<br><span style="color:#888;font-size:13px">现在 ${levelOf(q.w)} 级${levelOf(q.w) >= 3 ? "，已掌握" : ""}</span></p>` + nextBtn();
+  renderDash(); renderProgress();
+}
+function showResult() {
+  const wasChallenge = challengeActive;
+  stopChallenge();
+  if (score === quizList.length && quizList.length >= 10) { const b = getBadges(); if (!b.includes("单次满分")) { b.push("单次满分"); localStorage.setItem("sread-badges", JSON.stringify(b)); } }
+  if (wasChallenge) { const best = parseInt(localStorage.getItem("sread-best-challenge") || "0", 10) || 0; if (score > best) localStorage.setItem("sread-best-challenge", String(score)); }
+  checkBadges();
+  const today = todayStr(); if (!days.includes(today)) { days.push(today); localStorage.setItem("sread-days", JSON.stringify(days)); }
+  const el = document.getElementById("quiz");
+  el.innerHTML = `<div class="score">本次得分：${score} / ${quizList.length}</div><p style="text-align:center;color:#555">${score >= 8 ? "很不错，继续保持！" : score >= 5 ? "有一半以上了，把错词再看一遍。" : "别灰心，先把错词看两遍再测一次。"}</p><button onclick="startQuiz('due')">再测一次（今天要复习的）</button><button class="ghost" onclick="renderWrong()">查看错词本</button>`;
+  renderWrong(); renderStudy(); renderDash(); renderProgress();
+}
+function renderWrong() {
+  const box = document.getElementById("wrongBox"); if (!box) return;
+  if (!wrong.length) { box.style.display = "block"; box.innerHTML = "<b>错词本</b><p>目前没有错词，继续保持！</p>"; return; }
+  box.style.display = "block";
+  box.innerHTML = "<b>错词本（只记你错过的）</b>" + wrong.map(w => { const x = WORDS().find(v => v.w === w); return x ? `<div style="margin-top:10px"><b>${esc(x.w)}</b> ${esc(x.p || "")} — ${esc(x.m)}<div class="ex">${esc(x.ex || x.sent || "")}</div></div>` : ""; }).join("") + `<button class="ghost" onclick="wrong=[];saveWrong();renderWrong();renderStudy();renderDash();renderReview()">清空错词本</button>`;
+}
+
+function renderReview() {
+  const curve = document.getElementById("curveCard");
+  if (curve) {
+    const pts = [[0,100],[0.33,58],[1,44],[24,33],[48,28],[96,25],[168,23],[360,21]];
+    const W = 320, H = 180, padL = 34, padB = 22;
+    const xMax = 360, yMax = 100;
+    const X = h => padL + (h / xMax) * (W - padL - 8);
+    const Y = r => 10 + (1 - r / yMax) * (H - 10 - padB);
+    const line = pts.map(p => X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" ");
+    const marks = [[24,33,"1天"],[48,28,"2天"],[96,25,"4天"],[168,23,"7天"],[360,21,"15天"]];
+    curve.innerHTML = `<b>🧠 艾宾浩斯遗忘曲线</b><p class="small" style="text-align:left">刚学完记得 100%，20 分钟后只剩约 58%，1 天后约 33%。所以要在忘之前复习：答对 1 次，1 天后再推；再答对，2 天、4 天、7 天、15 天后各推一次，3 次答对算掌握。</p><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><line x1="${padL}" y1="10" x2="${padL}" y2="${H - padB}" stroke="#ddd"/><line x1="${padL}" y1="${H - padB}" x2="${W - 8}" y2="${H - padB}" stroke="#ddd"/><polyline points="${line}" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>${pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="#111111"/>`).join("")}${marks.map(m => `<circle cx="${X(m[0])}" cy="${Y(m[1])}" r="5" fill="#111111" stroke="#fff" stroke-width="2"/><text x="${X(m[0])}" y="${H - 6}" font-size="10" text-anchor="middle" fill="#111111">${m[2]}</text>`).join("")}<text x="4" y="16" font-size="10" fill="#888">100%</text><text x="4" y="${Y(50)}" font-size="10" fill="#888">50%</text><text x="${X(0)}" y="${H - 6}" font-size="10" fill="#888">现在</text></svg><p class="small" style="text-align:left">⬛ 黑线 = 记得多少；● 黑点 = 你的复习时间点（1 / 2 / 4 / 7 / 15 天）。</p>`;
+  }
+  const fc = document.getElementById("forecastCard");
+  if (fc) {
+    let rows = "";
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(); d.setDate(d.getDate() + i);
+      const start = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const end = start + 86400000;
+      let n = 0;
+      WORDS().forEach(x => { const nx = nextOf(x.w); if (i === 0 ? (levelOf(x.w) < 3 || nx <= Date.now()) : (nx >= start && nx < end && levelOf(x.w) < 3)) n++; });
+      const label = i === 0 ? "今天" : i === 1 ? "明天" : (d.getMonth() + 1) + "月" + d.getDate() + "日";
+      rows += `<div><span>${label}</span><b>${n} 个词要复习</b></div>`;
+    }
+    fc.innerHTML = `<b>📅 未来 7 天复习预报</b><div class="forecast" style="margin-top:8px">${rows}</div><p class="small" style="text-align:left">按你每个词的“下次复习”时间算的。每天先清掉当天的，再学新词，曲线就不会掉下去。</p>`;
+  }
+  const dueEl = document.getElementById("dueCard");
+  if (dueEl) {
+    const due = WORDS().filter(x => isDue(x.w));
+    dueEl.innerHTML = `<b>🔁 今天要复习 · ${due.length} 个</b>` + (due.length ? due.slice(0, 20).map(x => `<div style="margin-top:10px"><b>${esc(x.w)}</b> ${esc(x.p || "")} — ${esc(x.m)} <span class="lvl">★${levelOf(x.w)}/5</span></div>`).join("") + `<button onclick="switchTab('learn');startQuiz('due')">开始复习</button>` : `<p style="text-align:center;color:#888">今天没有要复习的词，都掌握了，明天再来。</p>`);
+  }
+  renderWrong();
+}
+function zhOf(x) {
+  const ex = x.ex || "";
+  const parts = ex.split(/\. /);
+  if (parts.length >= 2) return parts.slice(1).join(". ");
+  return x.m || "";
+}
+function highlightSent(x) {
+  const s = x.sent || x.w;
+  const re = new RegExp("(" + x.w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "i");
+  return esc(s).replace(re, `<b class="hl" onclick="showWordMean('${esc(x.w)}')">$1</b>`);
+}
+function showWordMean(w) {
+  const x = WORDS().find(v => v.w === w) || Object.values(BUILTIN).flatMap(b => b.words).find(v => v.w === w);
+  if (x) alert(x.w + " " + (x.p || "") + "\n" + x.m + "\n" + (x.sent || ""));
+}
+const ARTICLES = [
+  { title: "John Snow and the Water Pump", zh: "约翰·斯诺和水泵", intro: "Long ago, cholera was a severe problem in London. Many households used water from the same pump, and the water was not pure.", introZh: "很久以前，霍乱在伦敦是一个非常严重的问题。许多家庭都用同一口水泵的水，而水并不纯净。", outro: "John Snow did not give up. His work transformed medicine, and people still remember him today.", outroZh: "约翰·斯诺没有放弃。他的工作改变了医学，人们至今还记得他。" },
+  { title: "Studying Abroad", zh: "出国留学", intro: "Studying abroad is a complex experience. At first, everything feels new, and it takes time to feel at home.", introZh: "出国留学是一段复杂的经历。起初，一切都感觉很新鲜，要花时间才能适应。", outro: "In the end, studying abroad is not only about lessons. It is about growing up, and seeing the world from a new perspective.", outroZh: "最后，出国留学不只是上课，更是成长，是用新的视角看世界。" },
+  { title: "A Top Student's Day", zh: "优等生的一天", intro: "A top student does not study all day. She plans her day, and she keeps a good balance between study and rest.", introZh: "优等生不是整天都在学习。她会规划自己的一天，在学习和休息之间保持平衡。", outro: "She is optimistic about the future, because every small step counts. Tomorrow, she will start again, one word at a time.", outroZh: "她对未来很乐观，因为每一步都算数。明天，她会再从一个单词开始。" }
+];
+function generateArticle() {
+  const ws = WORDS();
+  const pool = shuffle(ws.filter(x => isDue(x.w)).concat(ws.filter(x => !isDue(x.w))));
+  artWords = pool.filter((x, i, a) => a.indexOf(x) === i).slice(0, 8);
+  const t = ARTICLES[artIdx % ARTICLES.length]; artIdx++;
+  const bodyEn = artWords.map(x => x.sent || ("The word is " + x.w + "."));
+  const bodyHtml = artWords.map(x => highlightSent(x)).join(" ");
+  const bodyZh = artWords.map(x => zhOf(x)).join(" ");
+  artPlain = t.intro + " " + bodyEn.join(" ") + " " + t.outro;
+  const el = document.getElementById("articleCard"); if (!el) return;
+  el.innerHTML = `<b>📝 AI 短文 · ${esc(t.title)}</b><p class="small" style="text-align:left">${esc(t.zh)} · 用了本书的 ${artWords.length} 个词：${artWords.map(x => esc(x.w)).join("、")}</p><p class="small" style="text-align:left">⚠️ 本机模板生成，不是联网 AI 写作；想让我写更像真人写的文章，可以再找我。</p><div class="art">${esc(t.intro)} ${bodyHtml} ${esc(t.outro)}</div><div class="art-zh"><b>中文翻译</b><br>${esc(t.introZh)} ${esc(bodyZh)} ${esc(t.outroZh)}</div><p class="small" style="text-align:left">点文章里黑色高亮的词，可以看它的意思和音标。</p><button onclick="speak(artPlain)">🔊 朗读全文</button><button class="ghost" onclick="generateArticle()">换一篇</button>`;
+}
+function renderVoice() {
+  const el = document.getElementById("voiceCard"); if (!el) return;
+  el.innerHTML = `<b>🔊 发音设置</b><p class="small" style="text-align:left">现在用的是本机朗读（设备 TTS），不是录好的真人音频。英音 / 美音、慢速都可以换。</p><div class="seg"><button class="${voiceLang === "en-GB" ? "on" : ""}" onclick="setVoice('en-GB')">英音 en-GB</button><button class="${voiceLang === "en-US" ? "on" : ""}" onclick="setVoice('en-US')">美音 en-US</button></div><div class="seg"><button class="${voiceSlow ? "on" : ""}" onclick="toggleSlow()">慢速朗读 ${voiceSlow ? "已开" : "未开"}</button><button class="${useOnlineAudio ? "on" : ""}" onclick="toggleOnlineAudio()">有道在线发音 ${useOnlineAudio ? "已开" : "未开"}</button></div><p class="small" style="text-align:left">有道在线发音：联网时用 dict.youdao.com 的真人读音，失败自动回落到本机朗读；没网就只用本机朗读。不是内置录音。</p>`;
+}
+function renderLevel() {
+  const el = document.getElementById("levelCard"); if (!el) return;
+  const mastered = totalMasteredAll();
+  const next = mastered < 10 ? 10 - mastered : mastered < 30 ? 30 - mastered : mastered < 60 ? 60 - mastered : 0;
+  el.innerHTML = `<b>🏆 我的等级 · ${levelName(mastered)}</b><p style="margin-top:8px">累计已掌握 <b>${mastered}</b> 个词（所有词书加起来）。<br>等级：0–9 新手 / 10–29 进阶 / 30–59 高手 / 60+ 大师。${next ? "再掌握 " + next + " 个就升级。" : "已经是大师了，继续保持。"}</p><p class="small" style="text-align:left">累计答对 ${totalCorrect} 题。</p>`;
+}
+function renderErr() {
+  const el = document.getElementById("errCard"); if (!el) return;
+  loadErrs();
+  const types = errs.types || {}; const words = errs.words || {};
+  const labels = ["词义", "拼写", "听音", "填空", "听写", "认词"];
+  const rows = labels.filter(k => types[k]).map(k => `<div><span>${k}错了</span><b>${types[k]} 次</b></div>`).join("") || "<p>这本书还没错过，继续保持。</p>";
+  const top = Object.entries(words).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const topHtml = top.length ? top.map(([w, n]) => { const x = WORDS().find(v => v.w === w); return `<div><span>${w} ${x ? "— " + x.m : ""}</span><b>错 ${n} 次</b></div>`; }).join("") : "";
+  const weakest = Object.entries(types).sort((a, b) => b[1] - a[1])[0];
+  const weakestMode = weakest ? ({ "词义": "choice", "拼写": "spell", "听音": "listen", "填空": "cloze", "听写": "dictation", "认词": "choice" }[weakest[0]] || "choice") : "choice";
+  el.innerHTML = `<b>📉 错因分析 · ${esc(bookName())}</b><div class="forecast" style="margin-top:8px">${rows}</div>${topHtml ? `<b style="display:block;margin-top:12px">最常错的 5 个词</b><div class="forecast">${topHtml}</div>` : ""}${weakest ? `<button onclick="mode='${weakestMode}';renderStudy();switchTab('learn');startQuiz('wrong')">专练最弱项：${weakest[0]}（${weakest[1]} 次）</button>` : ""}<p class="small" style="text-align:left">错因按测验模式记：选意思=词义，拼写/听写=拼写，听音=听音，填空=填空，闪卡点不认识=认词。只在你答错时记，存在本机。</p>`;
+}
+function renderRoots() {
+  const el = document.getElementById("rootsCard"); if (!el) return;
+  el.innerHTML = `<b>🌱 词根词缀</b><p class="small" style="text-align:left">记住词根，一个词能带出一串词。点下面的词可以在学习页搜到它。</p>` + ROOTS.map(r => `<div class="root-row"><b>${esc(r.r)}</b> — ${esc(r.m)}<br><span style="color:#737373;font-size:14px">例：${r.ex.map(w => esc(w)).join("、")}</span></div>`).join("");
+}
+function renderCalendar() {
+  const el = document.getElementById("calendarCard"); if (!el) return;
+  const set = new Set(days);
+  let cells = "";
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const s = todayStr(d); const isToday = s === todayStr();
+    cells += `<div class="${set.has(s) ? "on" : ""} ${isToday ? "today" : ""}">${d.getDate()}</div>`;
+  }
+  let weekDays = 0; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); if (set.has(todayStr(d))) weekDays++; }
+  const todayDone = todayStats.date === todayStr() ? todayStats.right + "/" + todayStats.total : "0/0";
+  el.innerHTML = `<b>📅 30 天打卡日历</b><div class="cal">${cells}</div><p style="margin-top:10px">本周打卡 <b>${weekDays}/7</b> 天 · 连续 <b>${streakDays()}</b> 天 · 今天答对/答题 <b>${todayDone}</b></p><p class="small" style="text-align:left">黑色 = 打卡了，白色 = 没打卡，黑框 = 今天。每做完一次测验，当天自动打卡。</p><div id="remindBox"></div>`;
+  renderRemind();
+}
+function renderRemind() {
+  const box = document.getElementById("remindBox"); if (!box) return;
+  let r = { on: false, time: "20:00" }; try { r = JSON.parse(localStorage.getItem("sread-remind") || "{}"); if (typeof r.on === "undefined") r = { on: false, time: "20:00" }; } catch (e) {}
+  box.innerHTML = `<b style="display:block;margin-top:12px">⏰ 复习提醒</b><label class="chk"><input type="checkbox" ${r.on ? "checked" : ""} onchange="saveRemind(this.checked, document.getElementById('remindTime').value)"> 每天到点提醒我复习</label><input type="time" id="remindTime" value="${r.time || "20:00"}" onchange="saveRemind(document.querySelector('#remindBox input[type=checkbox]').checked, this.value)"><p class="small" style="text-align:left">单文件版提醒只在页面打开时才有效：到点会弹一条系统通知（需要你点允许）。关掉页面后不会提醒，这是单文件版的限制，不是 bug。</p>`;
+}
+function saveRemind(on, time) {
+  localStorage.setItem("sread-remind", JSON.stringify({ on: !!on, time: time || "20:00" }));
+  if (on && "Notification" in window && Notification.permission === "default") { try { Notification.requestPermission(); } catch (e) {} }
+  renderRemind();
+}
+function renderSync() {
+  const el = document.getElementById("syncCard"); if (!el) return;
+  const data = { book: currentBook, prog, wrong, days, todayStats, errs, totalCorrect, badges: getBadges(), exportedAt: todayStr() };
+  el.innerHTML = `<b>🔄 同步码（换设备用）</b><p class="small" style="text-align:left">没有账号、没有云同步，这是单文件版的规定。换设备就靠这个码：先复制，再到另一台设备粘贴导入。</p><textarea id="syncOut" readonly style="min-height:70px">${esc(JSON.stringify(data))}</textarea><button onclick="copySync()">一键复制同步码</button><textarea id="syncIn" placeholder="把另一台设备复制的同步码粘贴到这里"></textarea><button class="ghost" onclick="importSync()">粘贴导入同步码</button>`;
+}
+function copySync() {
+  const el = document.getElementById("syncOut"); if (!el) return;
+  el.select(); try { document.execCommand("copy"); } catch (e) {}
+  if (navigator.clipboard) navigator.clipboard.writeText(el.value).catch(() => {});
+  alert("同步码已复制，粘贴到另一台设备导入就行");
+}
+function importSync() {
+  const v = (document.getElementById("syncIn").value || "").trim(); if (!v) { alert("先粘贴同步码"); return; }
+  try {
+    const d = JSON.parse(v);
+    if (d.prog) localStorage.setItem(progKey(), JSON.stringify(d.prog));
+    if (d.wrong) localStorage.setItem(wrongKey(), JSON.stringify(d.wrong));
+    if (d.days) localStorage.setItem("sread-days", JSON.stringify(d.days));
+    if (d.todayStats) localStorage.setItem("sread-today", JSON.stringify(d.todayStats));
+    if (d.errs) localStorage.setItem(errKey(), JSON.stringify(d.errs));
+    if (typeof d.totalCorrect === "number") localStorage.setItem("sread-total", String(d.totalCorrect));
+    if (d.badges) localStorage.setItem("sread-badges", JSON.stringify(d.badges));
+    loadBookState(); days = JSON.parse(localStorage.getItem("sread-days") || "[]"); todayStats = JSON.parse(localStorage.getItem("sread-today") || '{"date":"","right":0,"total":0}'); totalCorrect = parseInt(localStorage.getItem("sread-total") || "0", 10) || 0;
+    renderAll(); alert("导入成功，进度已同步到这台设备");
+  } catch (e) { alert("同步码不对，检查一下是不是复制全了"); }
+}
+function renderBadges() {
+  const el = document.getElementById("badgesCard"); if (!el) return;
+  checkBadges();
+  const got = getBadges();
+  const all = ["连续打卡3天", "连续打卡7天", "掌握20词", "掌握50词", "单次满分", "累计答对100题"];
+  el.innerHTML = `<b>🎖 徽章</b><div class="badge-row">${all.map(b => `<span class="badge ${got.includes(b) ? "" : "locked"}">${got.includes(b) ? "✓ " : "🔒 "}${b}</span>`).join("")}</div><p class="small" style="text-align:left">拿到 ${got.length}/6 个徽章。打卡、掌握词数、满分、累计答对都会自动解锁。</p>`;
+}
+function renderChallenge() {
+  const el = document.getElementById("challengeCard"); if (!el) return;
+  const best = parseInt(localStorage.getItem("sread-best-challenge") || "0", 10) || 0;
+  el.innerHTML = `<b>⏱ 限时挑战 · 60 秒 10 题</b><p style="margin-top:8px">10 道选意思题，60 秒倒计时，时间到自动交卷。最好成绩：<b>${best}/10</b></p><button onclick="startChallenge()">开始限时挑战</button><p class="small" style="text-align:left">挑战用的是当前这本书的词，答错也记进错词本和错因。</p>`;
+}
+function startChallenge() {
+  stopChallenge(); mode = "choice"; renderStudy();
+  const ws = WORDS(); quizList = shuffle(ws).slice(0, 10); if (!quizList.length) { alert("这本书没有词"); return; }
+  qi = 0; score = 0; challengeLeft = 60; challengeActive = true;
+  switchTab("learn"); renderQ();
+  challengeTimer = setInterval(() => { challengeLeft--; const t = document.querySelector(".timer"); if (t) t.textContent = "⏱ " + challengeLeft + " 秒"; if (challengeLeft <= 0) { showResult(); } }, 1000);
+}
+function renderMe() { renderLevel(); renderErr(); renderRoots(); renderCalendar(); renderSync(); renderBadges(); renderChallenge(); renderVoice(); }
+function renderImport() {
+  const el = document.getElementById("importCard"); if (!el) return;
+  el.innerHTML = `<b>📥 自己导入课本</b><p class="small" style="text-align:left">两种办法都行：<br>1）粘贴：每行一个词，格式是 “单词 中文意思”，也可以写 “单词 /音标/ 中文意思” 或 “单词,中文意思,例句”。<br>2）上传文件：.txt / .csv / .json 都行，JSON 就按 [{w, m, p, sent}] 的格式。<br>例子：<br>cuisine 菜肴；烹饪<br>prior 先前的；优先的</p><input id="bookName" placeholder="给这本词书起个名字，比如：选修二 Unit 3" style="margin-top:8px"><textarea id="importText" placeholder="cholera 霍乱&#10;severe 极为恶劣的；十分严重的"></textarea><input type="file" id="importFile" accept=".txt,.csv,.json,.md" style="margin-top:8px"><button onclick="doImport()">导入这本词书</button><button class="ghost" onclick="exportBook()">导出当前这本词书（JSON）</button>` + (currentBook.startsWith("custom-") ? `<button class="ghost" onclick="deleteBook()">删除当前这本自导入词书</button>` : "");
+}
+function parseImport(text) {
+  text = (text || "").trim(); if (!text) return [];
+  if (text.startsWith("[")) { try { const arr = JSON.parse(text); return arr.filter(x => x && x.w && x.m).map(x => ({ w: String(x.w).trim().toLowerCase(), p: x.p || "", m: String(x.m).trim(), sent: x.sent || x.ex || "", ex: x.ex || x.sent || "", note: x.note || "", tip: x.tip || "" })); } catch (e) { return []; } }
+  const out = [];
+  text.split(/\r?\n/).forEach(line => { line = line.trim(); if (!line || line.startsWith("#")) return; let parts = line.split(/[,，\t]/).map(s => s.trim()).filter(Boolean); let w = "", p = "", m = "", sent = ""; if (parts.length >= 2) { w = parts[0]; const rest = parts.slice(1).join(" "); const pm = rest.match(/(\/[^\/]+\/)\s*(.*)/); if (pm) { p = pm[1]; m = pm[2]; } else { m = rest; } sent = parts[2] || ""; } else { const pm = line.match(/^([A-Za-z][A-Za-z\- ]*?)\s+(\/[^\/]+\/)?\s*(.+)$/); if (!pm) return; w = pm[1].trim(); p = pm[2] || ""; m = pm[3].trim(); } w = w.toLowerCase(); if (!w || !m) return; out.push({ w, p, m, sent: sent || ("The word is " + w + "."), ex: sent ? sent + " " + m : "", note: "", tip: "" }); });
+  return out;
+}
+function doImport() {
+  const name = (document.getElementById("bookName").value || "").trim() || "我导入的词书";
+  const text = document.getElementById("importText").value || "";
+  const file = document.getElementById("importFile").files[0];
+  const finish = (t) => { const words = parseImport(t); if (words.length < 3) { alert("没解析出单词，检查一下格式：每行一个词，比如 “cuisine 菜肴”"); return; } const id = "custom-" + Date.now(); customBooks.push({ id, name, words }); localStorage.setItem("sread-books", JSON.stringify(customBooks)); document.getElementById("importText").value = ""; document.getElementById("bookName").value = ""; switchBook(id); alert("导入成功，一共 " + words.length + " 个词，已经切到这本词书了"); };
+  if (file) { const r = new FileReader(); r.onload = () => finish(String(r.result || "")); r.readAsText(file); } else { finish(text); }
+}
+function download(filename, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+function exportBook() { download("vocab-book-" + currentBook + ".json", JSON.stringify({ name: bookName(), words: WORDS() }, null, 2)); }
+function exportProgress() { download("vocab-progress-" + currentBook + ".json", JSON.stringify({ book: currentBook, prog, wrong, days, todayStats, errs, totalCorrect, badges: getBadges() }, null, 2)); }
+function deleteBook() { if (!confirm("确定删除这本自导入的词书吗？它的进度也会一起删掉。")) return; customBooks = customBooks.filter(b => b.id !== currentBook); localStorage.setItem("sread-books", JSON.stringify(customBooks)); localStorage.removeItem(progKey()); localStorage.removeItem(wrongKey()); switchBook("xuan2-u1"); }
+function renderAll() { renderBook(); renderProgress(); renderDash(); renderFlashcard(); renderStudy(); renderWrong(); renderImport(); renderReview(); renderMe(); }
+loadBookState(); loadSelected();
+renderAll();
+setInterval(() => {
+  try {
+    const r = JSON.parse(localStorage.getItem("sread-remind") || "{}");
+    if (!r.on || !r.time) return;
+    const now = new Date(); const hh = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    const key = "sread-remind-fired-" + todayStr();
+    if (hh === r.time && !localStorage.getItem(key) && todayStats.date !== todayStr()) {
+      localStorage.setItem(key, "1");
+      if ("Notification" in window && Notification.permission === "granted") new Notification("单词App：该复习了", { body: "今天还没复习，先清掉待复习的词。" });
+      else alert("到复习时间了：今天还没复习。");
+    }
+  } catch (e) {}
+}, 30000);
+</script>
+</body>
+</html>
